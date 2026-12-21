@@ -398,7 +398,7 @@ async function stock(){
   <div class="kpis">
    <div class="kpi"><small>Фасовок на учёте</small><b>${s.tracked}</b><small>без учёта: ${s.untracked}</small></div>
    <div class="kpi"><small>Штук на складе</small><b>${s.units}</b></div>
-   <div class="kpi"><small>Стоимость (розница)</small><b>${fmt(s.value)}</b></div>
+   ${ME&&ME.role==="admin"?`<div class="kpi"><small>Стоимость (розница)</small><b>${fmt(s.value)}</b></div>`:""}
    <div class="kpi"><small>Закончились</small><b style="color:#ffb4a3">${s.out}</b></div>
    <div class="kpi"><small>Заканчиваются</small><b style="color:#f3c777">${s.low}</b></div>
    <div class="kpi"><small>Не продаются ${sdays} дн.</small><b style="color:#9fb4c7">${s.dead}</b></div>
