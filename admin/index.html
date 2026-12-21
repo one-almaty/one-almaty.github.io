@@ -137,7 +137,7 @@ function showLogin(){ try{sessionStorage.removeItem("loc_ok");}catch(e){} $("#ap
 const LN={mak:"Макатаева",baz:"Байзакова"};
 const getLoc=()=>{ try{return localStorage.getItem("one_loc")||"mak";}catch(e){return "mak";} };
 function pickLoc(me){ const d=document.createElement("div"); d.style.cssText="position:fixed;inset:0;background:#0d1117;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px";
-  d.innerHTML='<h2 style="color:#fff;margin:0 0 6px">Выберите точку</h2>'+Object.entries(LN).map(([k,v])=>`<button class="btn" data-l="${k}" style="width:100%;max-width:320px;padding:18px;font-size:18px">${v}</button>`).join("");
+  d.innerHTML='<h2 style="color:#fff;margin:0 0 6px">На какой точке вы?</h2>'+Object.entries(LN).map(([k,v])=>`<button class="btn" data-l="${k}" style="width:100%;max-width:320px;padding:18px;font-size:18px">${v}</button>`).join("");
   document.body.appendChild(d); d.querySelectorAll("button").forEach(b=>b.onclick=()=>{ try{localStorage.setItem("one_loc",b.dataset.l); sessionStorage.setItem("loc_ok","1");}catch(e){} d.remove(); enter0(me); }); }
 async function enter(me){ let ok=false; try{ ok=sessionStorage.getItem("loc_ok")==="1"; }catch(e){} if(ok) return enter0(me); pickLoc(me); }
 async function enter0(me){ ME=me; $("#login").hidden=true; $("#app").hidden=false; const t=TABS[me.role]||TABS.manager;
