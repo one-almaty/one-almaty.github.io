@@ -134,14 +134,14 @@ async function poll(){ try{ const r=await api("/admin/api/pending"); const bt=do
 setInterval(()=>{ if(!$("#app").hidden) poll(); },20000);
 
 function showLogin(){ try{sessionStorage.removeItem("loc_ok");}catch(e){} $("#app").hidden=true; $("#login").hidden=false; $("#lg").focus(); }
-const LN={mak:"Макатаева",baz:"Байзакова"};
+const LN={mak:"Макатаева",baz:"Байзакова",all:"Общий"};
 const getLoc=()=>{ try{return localStorage.getItem("one_loc")||"mak";}catch(e){return "mak";} };
-function pickLoc(me){ const d=document.createElement("div"); d.style.cssText="position:fixed;inset:0;background:#0d1117;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px";
-  d.innerHTML='<h2 style="color:#fff;margin:0 0 6px">На какой точке вы?</h2>'+Object.entries(LN).map(([k,v])=>`<button class="btn" data-l="${k}" style="width:100%;max-width:320px;padding:18px;font-size:18px">${v}</button>`).join("");
-  document.body.appendChild(d); d.querySelectorAll("button").forEach(b=>b.onclick=()=>{ try{localStorage.setItem("one_loc",b.dataset.l); sessionStorage.setItem("loc_ok","1");}catch(e){} d.remove(); enter0(me); }); }
+function pickLoc(me,sw){ const d=document.createElement("div"); d.style.cssText="position:fixed;inset:0;background:#0d1117;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px";
+  d.innerHTML='<h2 style="color:#fff;margin:0 0 6px">На какой точке вы?</h2>'+Object.entries(LN).filter(([k])=>k!=="all"||me.role==="admin").map(([k,v])=>`<button class="btn" data-l="${k}" style="width:100%;max-width:320px;padding:18px;font-size:18px">${k==="all"?"Общий (обе точки)":v}</button>`).join("")+(sw?'<button class="btn ghost" id="lcx" style="width:100%;max-width:320px;padding:12px">Отмена</button>':"");
+  document.body.appendChild(d); d.querySelectorAll("button").forEach(b=>b.onclick=()=>{ try{localStorage.setItem("one_loc",b.dataset.l); sessionStorage.setItem("loc_ok","1");}catch(e){} d.remove(); if(sw) location.reload(); else enter0(me); }); const cx=d.querySelector("#lcx"); if(cx) cx.onclick=()=>d.remove(); }
 async function enter(me){ let ok=false; try{ ok=sessionStorage.getItem("loc_ok")==="1"; }catch(e){} if(ok) return enter0(me); pickLoc(me); }
-async function enter0(me){ ME=me; $("#login").hidden=true; $("#app").hidden=false; const t=TABS[me.role]||TABS.manager;
-  $("#who").innerHTML=esc((me.name||me.login)+" · "+(me.role==="admin"?"админ":"менеджер"))+` · <a href="#" id="locsw" style="color:var(--ac)" title="Сменить точку">📍 ${LN[getLoc()]}</a>`; $("#locsw").onclick=e=>{ e.preventDefault(); try{sessionStorage.removeItem("loc_ok");}catch(x){} location.reload(); };
+async function enter0(me){ ME=me; try{ if(getLoc()==="all"&&me.role!=="admin") localStorage.setItem("one_loc","mak"); }catch(e){} $("#login").hidden=true; $("#app").hidden=false; const t=TABS[me.role]||TABS.manager;
+  $("#who").textContent=(me.name||me.login)+" · "+(me.role==="admin"?"админ":"менеджер"); let lb=$("#locb"); if(!lb){ lb=document.createElement("button"); lb.id="locb"; lb.className="btn sm"; lb.style.marginRight="6px"; $("#shopb").parentNode.insertBefore(lb,$("#shopb")); lb.onclick=()=>pickLoc(ME,true); } lb.textContent="📍 "+LN[getLoc()];
   $("#tabs").innerHTML=t.map(([k,v])=>`<button class="tab" data-t="${k}">${v}</button>`).join("");
   document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>go(b.dataset.t));
   if(me.role==='admin'){ $('#tabs').style.display='none'; showMenu(); poll(); } else { $('#tabs').style.display=''; $('#back').hidden=true; $('#ttl').textContent=''; inMenu=false; tab='pos'; go(tab); poll(); } if(me.role==='manager'){ api('/admin/api/pending').then(r=>{ if(r.notices) go('msg'); }).catch(()=>{}); } }
@@ -387,7 +387,7 @@ function drawStock(){
 }
 window.stSet=async(p,i,v)=>{ if(v==="") return; try{ await api("/admin/api/stock","POST",{pid:p,idx:i,set:v}); go("stock"); }catch(e){ alert(e.message); } };
 window.stAdd=async(p,i,el)=>{ if(!el.value) return; try{ await api("/admin/api/stock","POST",{pid:p,idx:i,add:el.value}); go("stock"); }catch(e){ alert(e.message); } };
-window.stTr=async(p,i)=>{ const f=getLoc(), t=f==="mak"?"baz":"mak"; const v=prompt("Сколько штук перенести: "+LN[f]+" → "+LN[t]+"?"); if(!v) return; try{ await api("/admin/api/stock/transfer","POST",{pid:p,idx:i,qty:+v,from:f}); go("stock"); }catch(e){ alert(e.message); } };
+window.stTr=async(p,i)=>{ const f=getLoc(); if(f==="all"){ alert("Выберите точку: Макатаева или Байзакова"); return; } const t=f==="mak"?"baz":"mak"; const v=prompt("Сколько штук перенести: "+LN[f]+" → "+LN[t]+"?"); if(!v) return; try{ await api("/admin/api/stock/transfer","POST",{pid:p,idx:i,qty:+v,from:f}); go("stock"); }catch(e){ alert(e.message); } };
 window.stOff=async(p,i)=>{ if(confirm("Перестать вести остаток для этой фасовки?")){ await api("/admin/api/stock","POST",{pid:p,idx:i,track:false}); go("stock"); } };
 window.stFlag=async(p,i,v)=>{ await api("/admin/api/stock","POST",{pid:p,idx:i,in_stock:v}); };
 
