@@ -15,6 +15,9 @@ document.addEventListener("click",function(e){var a=e.target.closest&&e.target.c
 </script>
 
 <link rel="icon" href="/icon-192.png">
+<link rel="manifest" href="/admin/manifest.webmanifest">
+<meta name="theme-color" content="#120e0d">
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("/admin/sw.js",{scope:"/admin/"}).catch(()=>{});</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
