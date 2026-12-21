@@ -7,7 +7,7 @@ function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null
 function mine(s){return s.charAt(0)==="/"&&(s.indexOf("/api/")===0||s.indexOf("/admin/api/")===0||s.indexOf("/uploads/")===0)}
 window.fetch=function(u,o){var s=typeof u==="string"?u:(u&&u.url)||"";
  if(!mine(s))return f(u,o);
- o=o||{};var h=new Headers(o.headers||{});var t=ls("one_s");if(t)h.set(H,t);o.headers=h;
+ o=o||{};var h=new Headers(o.headers||{});var t=ls("one_s");if(t)h.set(H,t);var l=ls("one_loc");if(l)h.set("x-loc",l);o.headers=h;
  return f(B+s,o).then(function(r){var n=r.headers.get(H);if(n)ls("one_s",n);if(s.indexOf("/logout")>-1)ls("one_s",null);return r})};
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[download]");if(!a)return;var h=a.getAttribute("href")||"";if(!mine(h))return;
  e.preventDefault();window.fetch(h).then(function(r){return r.blob().then(function(b){var x=document.createElement("a");x.href=URL.createObjectURL(b);var cd=r.headers.get("content-disposition")||"",m=/filename\*=UTF-8''([^;]+)/.exec(cd);x.download=m?decodeURIComponent(m[1]):"export.xlsx";document.body.appendChild(x);x.click();setTimeout(function(){x.remove()},500)})})},true);
@@ -133,9 +133,15 @@ async function poll(){ try{ const r=await api("/admin/api/pending"); const bt=do
 { const _p=poll; poll=async function(){ await _p(); badges(); }; }
 setInterval(()=>{ if(!$("#app").hidden) poll(); },20000);
 
-function showLogin(){ $("#app").hidden=true; $("#login").hidden=false; $("#lg").focus(); }
-async function enter(me){ ME=me; $("#login").hidden=true; $("#app").hidden=false; const t=TABS[me.role]||TABS.manager;
-  $("#who").textContent=(me.name||me.login)+" · "+(me.role==="admin"?"админ":"менеджер");
+function showLogin(){ try{sessionStorage.removeItem("loc_ok");}catch(e){} $("#app").hidden=true; $("#login").hidden=false; $("#lg").focus(); }
+const LN={mak:"Макатаева",baz:"Байзакова"};
+const getLoc=()=>{ try{return localStorage.getItem("one_loc")||"mak";}catch(e){return "mak";} };
+function pickLoc(me){ const d=document.createElement("div"); d.style.cssText="position:fixed;inset:0;background:#0d1117;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px";
+  d.innerHTML='<h2 style="color:#fff;margin:0 0 6px">Выберите точку</h2>'+Object.entries(LN).map(([k,v])=>`<button class="btn" data-l="${k}" style="width:100%;max-width:320px;padding:18px;font-size:18px">${v}</button>`).join("");
+  document.body.appendChild(d); d.querySelectorAll("button").forEach(b=>b.onclick=()=>{ try{localStorage.setItem("one_loc",b.dataset.l); sessionStorage.setItem("loc_ok","1");}catch(e){} d.remove(); enter0(me); }); }
+async function enter(me){ let ok=false; try{ ok=sessionStorage.getItem("loc_ok")==="1"; }catch(e){} if(ok) return enter0(me); pickLoc(me); }
+async function enter0(me){ ME=me; $("#login").hidden=true; $("#app").hidden=false; const t=TABS[me.role]||TABS.manager;
+  $("#who").innerHTML=esc((me.name||me.login)+" · "+(me.role==="admin"?"админ":"менеджер"))+` · <a href="#" id="locsw" style="color:var(--ac)" title="Сменить точку">📍 ${LN[getLoc()]}</a>`; $("#locsw").onclick=e=>{ e.preventDefault(); try{sessionStorage.removeItem("loc_ok");}catch(x){} location.reload(); };
   $("#tabs").innerHTML=t.map(([k,v])=>`<button class="tab" data-t="${k}">${v}</button>`).join("");
   document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>go(b.dataset.t));
   if(me.role==='admin'){ $('#tabs').style.display='none'; showMenu(); poll(); } else { $('#tabs').style.display=''; $('#back').hidden=true; $('#ttl').textContent=''; inMenu=false; tab='pos'; go(tab); poll(); } if(me.role==='manager'){ api('/admin/api/pending').then(r=>{ if(r.notices) go('msg'); }).catch(()=>{}); } }
@@ -377,10 +383,11 @@ function drawStock(){
     <span><input type="number" placeholder="+" onchange="stAdd('${x.pid}',${x.idx},this)"></span>
     <span>${x.sold} <span class="muted">(${x.perDay}/дн)</span></span>
     <span>${x.stock==null?"—":x.daysLeft==null?(x.stock>0?"∞":"0"):x.daysLeft+" дн."}</span>
-    <span><span class="fl ${x.flag}">${FL[x.flag]}</span> ${x.stock==null?`<label class="muted" style="font-size:12px"><input type="checkbox" ${x.in_stock?"checked":""} onchange="stFlag('${x.pid}',${x.idx},this.checked)"> в наличии</label>`:`<button class="btn ghost sm" onclick="stOff('${x.pid}',${x.idx})" title="Перестать вести учёт">×</button>`}</span></div>`).join("")||'<span class="muted">Ничего не найдено</span>';
+    <span><span class="fl ${x.flag}">${FL[x.flag]}</span> ${x.stock==null?`<label class="muted" style="font-size:12px"><input type="checkbox" ${x.in_stock?"checked":""} onchange="stFlag('${x.pid}',${x.idx},this.checked)"> в наличии</label>`:`<button class="btn ghost sm" onclick="stTr('${x.pid}',${x.idx})" title="Перенести на другую точку">⇄</button> <button class="btn ghost sm" onclick="stOff('${x.pid}',${x.idx})" title="Перестать вести учёт">×</button>`}</span></div>`).join("")||'<span class="muted">Ничего не найдено</span>';
 }
 window.stSet=async(p,i,v)=>{ if(v==="") return; try{ await api("/admin/api/stock","POST",{pid:p,idx:i,set:v}); go("stock"); }catch(e){ alert(e.message); } };
 window.stAdd=async(p,i,el)=>{ if(!el.value) return; try{ await api("/admin/api/stock","POST",{pid:p,idx:i,add:el.value}); go("stock"); }catch(e){ alert(e.message); } };
+window.stTr=async(p,i)=>{ const f=getLoc(), t=f==="mak"?"baz":"mak"; const v=prompt("Сколько штук перенести: "+LN[f]+" → "+LN[t]+"?"); if(!v) return; try{ await api("/admin/api/stock/transfer","POST",{pid:p,idx:i,qty:+v,from:f}); go("stock"); }catch(e){ alert(e.message); } };
 window.stOff=async(p,i)=>{ if(confirm("Перестать вести остаток для этой фасовки?")){ await api("/admin/api/stock","POST",{pid:p,idx:i,track:false}); go("stock"); } };
 window.stFlag=async(p,i,v)=>{ await api("/admin/api/stock","POST",{pid:p,idx:i,in_stock:v}); };
 
