@@ -31,6 +31,8 @@ button{font:inherit;cursor:pointer;border:0;border-radius:8px}
 input,select,textarea{background:#14110f;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;max-width:100%}
 header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5;flex-wrap:wrap}
 header b{margin-right:8px}
+.locsw{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}.locsw button{background:transparent;color:var(--tx);border:0;border-radius:0;padding:6px 9px;font-size:13px;font-weight:700}.locsw button+button{border-left:1px solid var(--line)}.locsw button.on{background:var(--ac);color:#1a1209}
+@media(max-width:700px){.shopt{display:none}header{padding:10px 10px}header b{margin-right:0}#ttl:empty{display:none}.locsw button{padding:6px 7px;font-size:12px}#shopb,#tfb,#out{padding:5px 8px}}
 .tab{background:transparent;color:var(--mu);padding:7px 12px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.mcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;font-size:17px;font-weight:700;color:var(--tx);text-align:left;min-height:96px}.mcard .mi{font-size:30px}.mcard .mb{position:absolute;top:10px;right:10px}
 .tab.on{background:var(--card);color:var(--tx);font-weight:700}
@@ -109,9 +111,9 @@ summary .n{flex:1}
 </div>
 <div id="app" hidden>
   <header>
-    <b>ONE</b><button class="btn ghost sm" id="back" hidden>← Меню</button><b id="ttl" style="font-size:15px"></b><span id="tabs"></span>
+    <b>ONE</b><span id="locsw" class="locsw"></span><button class="btn ghost sm" id="back" hidden>← Меню</button><b id="ttl" style="font-size:15px"></b><span id="tabs"></span>
     <span style="flex:1"></span><span class="muted" id="who"></span>
-    <a class="btn ghost sm" id="shopb" href="/" title="Посмотреть магазин глазами клиента" style="text-decoration:none">🛍 Магазин</a><button class="btn ghost sm" id="tfb" title="Двойная защита входа">🔐</button><button class="btn ghost sm" id="out">Выйти</button>
+    <a class="btn ghost sm" id="shopb" href="/" title="Посмотреть магазин глазами клиента" style="text-decoration:none">🛍<span class="shopt"> Магазин</span></a><button class="btn ghost sm" id="tfb" title="Двойная защита входа">🔐</button><button class="btn ghost sm" id="out">Выйти</button>
   </header>
   <main id="view"></main>
 </div>
@@ -141,7 +143,7 @@ function pickLoc(me,sw){ const d=document.createElement("div"); d.style.cssText=
   document.body.appendChild(d); d.querySelectorAll("button").forEach(b=>b.onclick=()=>{ try{localStorage.setItem("one_loc",b.dataset.l); sessionStorage.setItem("loc_ok","1");}catch(e){} d.remove(); if(sw) location.reload(); else enter0(me); }); const cx=d.querySelector("#lcx"); if(cx) cx.onclick=()=>d.remove(); }
 async function enter(me){ let ok=false; try{ ok=sessionStorage.getItem("loc_ok")==="1"; }catch(e){} if(ok) return enter0(me); pickLoc(me); }
 async function enter0(me){ ME=me; try{ if(getLoc()==="all"&&me.role!=="admin") localStorage.setItem("one_loc","mak"); }catch(e){} $("#login").hidden=true; $("#app").hidden=false; const t=TABS[me.role]||TABS.manager;
-  $("#who").textContent=(me.name||me.login)+" · "+(me.role==="admin"?"админ":"менеджер"); let lb=$("#locb"); if(!lb){ lb=document.createElement("button"); lb.id="locb"; lb.className="btn sm"; lb.style.marginRight="6px"; $("#shopb").parentNode.insertBefore(lb,$("#shopb")); lb.onclick=()=>pickLoc(ME,true); } lb.textContent="📍 "+LN[getLoc()];
+  $("#who").textContent=(me.name||me.login)+" · "+(me.role==="admin"?"админ":"менеджер"); const LS={mak:"Макат",baz:"Байз",all:"Общ"}, cur=getLoc(); $("#locsw").innerHTML=Object.entries(LS).filter(([k])=>k!=="all"||me.role==="admin").map(([k,v])=>`<button data-l="${k}" class="${k===cur?"on":""}" title="${LN[k]}">${v}</button>`).join(""); $("#locsw").querySelectorAll("button").forEach(b=>b.onclick=()=>{ if(b.dataset.l===getLoc()) return; try{localStorage.setItem("one_loc",b.dataset.l); sessionStorage.setItem("loc_ok","1");}catch(e){} location.reload(); });
   $("#tabs").innerHTML=t.map(([k,v])=>`<button class="tab" data-t="${k}">${v}</button>`).join("");
   document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>go(b.dataset.t));
   if(me.role==='admin'){ $('#tabs').style.display='none'; showMenu(); poll(); } else { $('#tabs').style.display=''; $('#back').hidden=true; $('#ttl').textContent=''; inMenu=false; tab='pos'; go(tab); poll(); } if(me.role==='manager'){ api('/admin/api/pending').then(r=>{ if(r.notices) go('msg'); }).catch(()=>{}); } }
