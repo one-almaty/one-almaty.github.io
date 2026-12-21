@@ -1,0 +1,27 @@
+name: Android APK
+on:
+  push:
+    paths: ["android/**", ".github/workflows/apk.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - name: Build
+        working-directory: android
+        run: gradle assembleDebug --no-daemon
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk ONE-admin.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk
+          name: ONE Админ (Android)
+          body: "Скачайте ONE-admin.apk на телефон и установите. Приложение открывает сайт, поэтому обновляется само."
+          files: ONE-admin.apk
+          make_latest: true
