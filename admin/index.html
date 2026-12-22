@@ -130,7 +130,7 @@ const api = async (url, method="GET", body) => {
   if(r.status===401 && !url.includes("login")){ showLogin(); throw new Error("auth"); }
   const d = await r.json().catch(()=>({})); if(!r.ok){ const er=new Error(d.error||"Ошибка"); er.d=d; throw er; } return d;
 };
-const TABS={admin:[["dash","Статистика"],["orders","Заказы"],["pos","Касса"],["shifts","Смены"],["money","Деньги"],["fin","Финансы"],["stock","Склад"],["inv","Накладные"],["pts","Точки и закупки"],["prods","Товары"],["users","Клиенты"],["rev","Отзывы"],["log","Журнал"],["mix","Миксология"],["msg","Чат"],["settings","Настройки"]],manager:[["pos","Касса"],["stock","Склад"],["inv","Накладные"],["orders","Заказы"],["msg","Чат"]]};
+const TABS={admin:[["dash","Статистика"],["orders","Заказы"],["pos","Касса"],["shifts","Смены"],["money","Деньги"],["fin","Финансы"],["xls","Архив Excel"],["stock","Склад"],["inv","Накладные"],["pts","Точки и закупки"],["prods","Товары"],["users","Клиенты"],["rev","Отзывы"],["log","Журнал"],["mix","Миксология"],["msg","Чат"],["settings","Настройки"]],manager:[["pos","Касса"],["stock","Склад"],["inv","Накладные"],["orders","Заказы"],["msg","Чат"]]};
 let posOpen=false, tab="orders", days=7, ME=null, lastNew=-1;
 async function poll(){ try{ const r=await api("/admin/api/pending"); const bt=document.querySelector('.tab[data-t="orders"]'); if(bt) bt.innerHTML="Заказы"+(r.new?` <span class="pill new">${r.new}</span>`:""); const mt=document.querySelector('.tab[data-t="msg"]'); if(mt) mt.innerHTML="Чат"+(r.notices?` <span class="pill new">${r.notices}</span>`:""); const st=document.querySelector('.tab[data-t="stock"]'); if(st) st.innerHTML="Склад"+(r.notify?` <span class="pill new">${r.notify}</span>`:""); const sf=document.querySelector('.tab[data-t="shifts"]'); if(sf) sf.innerHTML="Смены"+(r.bad?` <span class="pill cancelled">${r.bad}</span>`:""); const rv=document.querySelector('.tab[data-t="rev"]'); if(rv) rv.innerHTML="Отзывы"+(r.reviews?` <span class="pill new">${r.reviews}</span>`:""); document.title=(r.new?"("+r.new+") ":"")+"ONE — админка";
   if(lastNew>=0 && r.new>lastNew){ try{ navigator.vibrate&&navigator.vibrate([200,100,200]); const c=new (window.AudioContext||window.webkitAudioContext)(), o=c.createOscillator(), g=c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value=880; g.gain.value=.15; o.start(); o.stop(c.currentTime+.25); }catch(e){} if(tab==="orders") orders(); }
@@ -152,8 +152,8 @@ async function enter0(me){ ME=me; try{ if(getLoc()==="all"&&me.role!=="admin") l
   if(me.role==='admin'){ $('#tabs').style.display='none'; showMenu(); poll(); } else { $('#tabs').style.display=''; $('#back').hidden=true; $('#ttl').textContent=''; inMenu=false; tab='pos'; go(tab); poll(); } if(me.role==='manager'){ api('/admin/api/pending').then(r=>{ if(r.notices) go('msg'); }).catch(()=>{}); } }
 $("#lb").onclick=async()=>{ try{ const r=await api("/api/login","POST",{login:$("#lg").value,password:$("#pw").value,code:$("#cd").value}); if(!["admin","manager"].includes(r.user.role)){ await api("/api/logout"); throw new Error("У этой учётной записи нет доступа к админке"); } enter(await api("/admin/api/me")); }catch(e){ $("#le").textContent=e.message; if(e.d&&e.d.need2fa){ $("#cd").hidden=false; $("#cd").focus(); } } };
 $("#pw").onkeydown=e=>{ if(e.key==="Enter") $("#lb").click(); };$("#cd").onkeydown=e=>{ if(e.key==="Enter") $("#lb").click(); };
-$("#out").onclick=async()=>{ await api("/api/logout").catch(()=>{}); showLogin(); };
-const ICON={dash:"📊",orders:"📦",pos:"🧾",shifts:"🕒",money:"💰",fin:"📈",stock:"🗄️",inv:"🧾",pts:"📍",prods:"🛍️",users:"👥",rev:"⭐",log:"📜",mix:"🍹",msg:"💬",settings:"⚙️"};
+$("#out").onclick=async()=>{ XA=null; await api("/api/logout").catch(()=>{}); showLogin(); };
+const ICON={dash:"📊",orders:"📦",pos:"🧾",shifts:"🕒",money:"💰",fin:"📈",xls:"📗",stock:"🗄️",inv:"🧾",pts:"📍",prods:"🛍️",users:"👥",rev:"⭐",log:"📜",mix:"🍹",msg:"💬",settings:"⚙️"};
 let inMenu=false;
 function badges(){ document.querySelectorAll("[data-b]").forEach(e=>{ const t=document.querySelector('.tab[data-t="'+e.dataset.b+'"] .pill'); e.innerHTML=t?t.outerHTML:""; }); }
 function showMenu(){ inMenu=true; tab=""; $("#back").hidden=true; $("#ttl").textContent=""; document.querySelectorAll(".tab").forEach(b=>b.classList.remove("on"));
@@ -181,7 +181,56 @@ window.ptsCopy=async()=>{ const t=$("#ptxt").textContent; try{ await navigator.c
 window.ptsSend=async()=>{ try{ const r=await api("/admin/api/points/purchase","POST",{cover:ptsCover}); $("#pmsg").textContent=r.sent?"Отправлено в Telegram":"Telegram не подключён. Нажмите «Скопировать»."; }catch(e){ alert(e.message); } };
 window.ptsPerm=async(k,v)=>{ try{ await api("/admin/api/points/perms","POST",{[k]:v}); }catch(e){ alert(e.message); } };
 window.ptsBackup=async()=>{ try{ $("#bmsg").textContent="Готовлю…"; const d=await api("/admin/api/points/backup"); const b=new Blob([JSON.stringify(d)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="one-backup-"+new Date().toISOString().slice(0,10)+".json"; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),500); $("#bmsg").textContent="Скачано"; }catch(e){ $("#bmsg").textContent=e.message; } };
-async function go(t){ if(ME&&ME.role==="admin"){ inMenu=false; $("#back").hidden=false; $("#ttl").textContent=(TABS.admin.find(x=>x[0]===t)||[])[1]||""; } tab=t; document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.t===t)); $("#view").innerHTML='<p class="muted">Загрузка…</p>'; try{ await ({dash,orders,pos,shifts,money,fin,stock,inv,pts,prods,users,rev,log,msg,settings,mix})[t](); }catch(e){ if(e.message!=="auth") $("#view").innerHTML='<p style="color:#ff8a7a">'+esc(e.message)+'</p>'; } }
+async function go(t){ if(ME&&ME.role==="admin"){ inMenu=false; $("#back").hidden=false; $("#ttl").textContent=(TABS.admin.find(x=>x[0]===t)||[])[1]||""; } tab=t; document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.t===t)); $("#view").innerHTML='<p class="muted">Загрузка…</p>'; try{ await ({dash,orders,pos,shifts,money,fin,stock,inv,pts,prods,users,rev,log,msg,settings,mix,xls})[t](); }catch(e){ if(e.message!=="auth") $("#view").innerHTML='<p style="color:#ff8a7a">'+esc(e.message)+'</p>'; } }
+
+/* ---- архив из Excel (обе точки) ---- */
+let XA=null, xaT="sum", xaL="", xaM="", xaD="", xaQ="";
+const XM={"01":"январь","02":"февраль","03":"март","04":"апрель","05":"май","06":"июнь","07":"июль","08":"август","09":"сентябрь","10":"октябрь","11":"ноябрь","12":"декабрь"};
+const xm=m=>XM[m.slice(5)]+" "+m.slice(0,4), xd=d=>d.slice(8,10)+"."+d.slice(5,7), xn=v=>typeof v==="number"?(v?Math.round(v).toLocaleString("ru-RU"):"·"):esc(v||"·");
+const XTABS=[["sum","Сводка"],["kassa","Касса"],["rec","Чеки"],["sales","Продажи"],["buy","Закупы"],["stock","Остатки"],["zp","Зарплаты"],["price","Цены"]];
+const xtab=(h,rows,foot)=>`<div style="overflow-x:auto"><table style="white-space:nowrap"><tr>${h.map((x,i)=>`<th class="${i?"r":""}">${esc(x)}</th>`).join("")}</tr>${rows.map(r=>`<tr>${r.map((x,i)=>`<td class="${i?"r":""}">${x}</td>`).join("")}</tr>`).join("")}${foot?`<tr>${foot.map((x,i)=>`<td class="${i?"r":""}"><b>${x}</b></td>`).join("")}</tr>`:""}</table></div>`;
+async function xls(){
+  if(!XA){ let t=""; try{ t=localStorage.getItem("one_s")||""; }catch(e){}
+    const r=await fetch("https://tdumhwpmfqvslfgzjbni.supabase.co/functions/v1/archive",{headers:{"x-session":t}}), j=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(j.error||"Не удалось загрузить архив"); XA=j; }
+  if(!xaL) xaL=getLoc()==="baz"?"baz":"mak";
+  xaDraw();
+}
+window.xaSet=(k,v)=>{ if(k==="t"){xaT=v;xaQ="";} if(k==="l") xaL=v; if(k==="m") xaM=v; if(k==="d") xaD=v; xaDraw(); };
+function xaDraw(){
+  const A=k=>XA[xaL+":"+k], upto=XA["x:meta"].upto; if(!xaD) xaD=upto;
+  const ms=[...new Set(A("stat").map(r=>r[0].slice(0,7)))].sort().reverse(); if(!ms.includes(xaM)) xaM=ms[0];
+  const inM=d=>d.slice(0,7)===xaM, sum=(a,i)=>a.reduce((s,r)=>s+(+r[i]||0),0);
+  const mSel=`<select onchange="xaSet('m',this.value)">${ms.map(m=>`<option value="${m}" ${m===xaM?"selected":""}>${xm(m)}</option>`).join("")}</select>`;
+  let bar="", body="";
+  if(xaT==="sum"){
+    const g=l=>{ const o={}; XA[l+":stat"].forEach(r=>{ const m=r[0].slice(0,7), x=o[m]||=[0,0,0,0,0,0,0]; for(let i=1;i<7;i++) x[i-1]+=r[i]; if(r[1]) x[6]++; }); return o; };
+    const H=["Месяц","Выручка","Чистая","Табак","Аксес.","Угли","Аренда","Дней с выручкой"], T=o=>{ const k=Object.keys(o).sort().reverse(), f=[0,0,0,0,0,0,0]; k.forEach(m=>o[m].forEach((v,i)=>f[i]+=v)); return xtab(H,k.map(m=>[esc(xm(m)),...o[m].map(xn)]),["Всего",...f.map(xn)]); };
+    const a=g("mak"), b=g("baz"), c={}; [a,b].forEach(o=>Object.keys(o).forEach(m=>{ const x=c[m]||=[0,0,0,0,0,0,0]; for(let i=0;i<6;i++) x[i]+=o[m][i]; }));
+    Object.keys(c).forEach(m=>{ c[m][6]=new Set([...XA["mak:stat"],...XA["baz:stat"]].filter(r=>r[1]&&r[0].startsWith(m)).map(r=>r[0])).size; });
+    const days=A("stat").filter(r=>inM(r[0])&&r[1]);
+    body=`<div class="card"><h3>${LN[xaL]} по месяцам</h3>${T(xaL==="mak"?a:b)}</div><div class="card"><h3>Обе точки вместе</h3>${T(c)}</div><div class="card"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">${LN[xaL]} по дням</h3>${mSel}</div>${xtab(["День",...H.slice(1,7)],days.map(r=>[xd(r[0]),...r.slice(1).map(xn)]),["Всего",...[1,2,3,4,5,6].map(i=>xn(sum(days,i)))])}</div>`;
+  } else if(xaT==="kassa"){ bar=mSel;
+    const k=A("kassa").find(x=>x.m===xaM); if(!k) body='<div class="card muted">За этот месяц записей нет</div>'; else {
+    const flow=k.h.map(h=>/^(Доходы|Расходы|налог|Расход: |Итого)/.test(h));
+    body=`<div class="card"><h3>Касса за ${xm(xaM)}</h3><p class="muted" style="font-size:13px;margin-top:0">Столбцы как в Excel. «Общая», имена и «Наличные» показывают остаток на конец дня, поэтому не суммируются.</p>${xtab(["День",...k.h],k.rows.map(r=>[xd(r[0]),...r.slice(1).map(xn)]),["Всего",...k.h.map((h,i)=>flow[i]?xn(sum(k.rows,i+1)):"")])}</div>${k.notes.length?`<div class="card"><h3>Примечания к расходам</h3>${k.notes.map(n=>`<div class="frow"><b>${xd(n[0])}</b> · ${esc(n[1])}<br><span class="muted" style="white-space:pre-line">${esc(n[2])}</span></div>`).join("")}</div>`:""}`; }
+  } else if(xaT==="rec"){
+    const by={}; A("rec").forEach(r=>(by[r[0]]||=[]).push(r));
+    body=`<div class="card"><h3>Чеки по дням</h3><p class="muted" style="font-size:13px;margin-top:0">В этих книгах чеки есть с 26.11. За более ранние дни остались только продажи по товарам.</p>${Object.keys(by).sort().reverse().map(d=>`<details><summary><span class="n"><b>${xd(d)}</b> <span class="muted">${by[d].length} чек.</span></span><b>${xn(sum(by[d],2))} ₸</b></summary>${by[d].map(r=>`<div class="frow">${r[1].map(i=>`${esc(i[0])} × ${i[1]} <span class="muted">${xn(i[1]*i[2])} ₸</span>`).join("<br>")}<div class="muted" style="margin-top:3px">Итого ${xn(r[2])} ₸${r[3]?" · нал "+xn(r[3]):""}${r[4]?" · QR "+xn(r[4]):""}${!r[3]&&!r[4]?" · оплата не указана":""}</div></div>`).join("")}</details>`).join("")}</div>`;
+  } else if(xaT==="sales"){ bar=mSel;
+    const all=A("sales").map(([n,q])=>[n,q.filter(x=>inM(x[0])).reduce((s,x)=>s+x[1],0),q.reduce((s,x)=>s+x[1],0),q[q.length-1][0]]).sort((x,y)=>y[1]-x[1]||y[2]-x[2]);
+    body=`<div class="card"><h3>Продано за ${xm(xaM)}, шт</h3>${xtab(["Товар","За месяц","За всё время","Последняя продажа"],all.map(r=>[esc(r[0]),xn(r[1]),xn(r[2]),xd(r[3])]))}</div>`;
+  } else if(xaT==="buy"){ const o={}; A("buy").forEach(([n,q])=>q.forEach(x=>(o[x[0]]||=[]).push([n,x[1]]))); const nt=A("notes").filter(x=>x[0]==="Закуп");
+    body=`<div class="card"><h3>Приход и списания</h3><p class="muted" style="font-size:13px;margin-top:0">Минус — списание или перевоз на другую точку.</p>${Object.keys(o).sort().reverse().map(d=>`<div class="frow"><div class="fn">${xd(d)}.${d.slice(0,4)}</div>${o[d].map(x=>{ const c=nt.find(z=>z[1]===x[0]&&z[2]===d); return `<div class="row" style="gap:8px"><span style="flex:1">${esc(x[0])}${c?` <span class="muted">— ${esc(c[3])}</span>`:""}</span><b style="color:${x[1]<0?"#ffb4a3":"#b9e3b3"}">${x[1]>0?"+":""}${x[1]}</b></div>`; }).join("")}</div>`).join("")}</div>`;
+  } else if(xaT==="stock"){ bar=`<input type="date" value="${xaD}" max="${upto}" onchange="xaSet('d',this.value||'${upto}')">`;
+    const r=A("stock").map(([n,q])=>{ const p=q.filter(x=>x[0]<=xaD); return [n,p.length?p[p.length-1][1]:0]; }).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]);
+    body=`<div class="card"><h3>Остаток по Excel на ${xd(xaD)}</h3><p class="muted" style="font-size:13px;margin-top:0">Минус значит, что товар продавали, а приход в Excel не вносили.</p>${xtab(["Товар","Шт"],r.map(x=>[esc(x[0]),`<span style="color:${x[1]<0?"#ffb4a3":"inherit"}">${xn(x[1])}</span>`]))}</div>`;
+  } else if(xaT==="zp"){ bar=mSel; const z=A("zp").find(x=>x.m===xaM);
+    const T=(a,t)=>{ if(!a.length) return `<div class="card"><h3>${t}</h3><span class="muted">Нет записей</span></div>`; const N=[...new Set(a.flatMap(r=>Object.keys(r[1])))]; return `<div class="card"><h3>${t}</h3>${xtab(["День",...N],a.map(r=>[xd(r[0]),...N.map(n=>xn(r[1][n]||0))]),["Всего",...N.map(n=>xn(a.reduce((s,r)=>s+(r[1][n]||0),0)))])}</div>`; };
+    body=z?`<div class="card"><h3>Остаток к выплате по Excel, ${xm(xaM)}</h3>${xtab(["Сотрудник","₸"],Object.entries(z.rest).map(([n,v])=>[esc(n),xn(v)]))}</div>${T(z.earn,"Начислено")}${T(z.pay,"Выплачено")}`:'<div class="card muted">За этот месяц записей нет</div>';
+  } else body=`<div class="card"><h3>Цены из Excel</h3>${xtab(["Товар","Цена","Чистыми с 1 шт"],A("price").map(r=>[esc(r[0]),xn(r[1]),xn(r[2])]))}</div>`;
+  $("#view").innerHTML=`<div class="row" style="margin-bottom:10px"><span class="locsw">${["mak","baz"].map(l=>`<button class="${l===xaL?"on":""}" onclick="xaSet('l','${l}')">${LN[l]}</button>`).join("")}</span>${bar}<span class="muted" style="font-size:13px">данные по ${xd(upto)}</span></div><div style="margin-bottom:10px">${XTABS.map(([k,v])=>`<button class="ftg ${k===xaT?"on":""}" onclick="xaSet('t','${k}')">${v}</button>`).join("")}</div>${body}`;
+}
 
 /* ---- накладные по фото ---- */
 const INV_ST={new:"⏳ Ждёт разбора",ready:"✅ Разобрана — проверьте и внесите",done:"Внесена",rejected:"Отклонена"};
