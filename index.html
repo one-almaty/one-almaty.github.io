@@ -118,7 +118,8 @@ input,select,textarea{background:var(--card);color:var(--tx);border:1px solid va
 .st{font-weight:700}.st.light{color:#8fd694}.st.medium{color:#f3c777}.st.strong{color:#ff8a7a}
 .descr{color:var(--mu);font-size:14px;margin:8px 0;white-space:pre-wrap}
 .hint{background:#2a1512;border:1px solid #6b2a22;border-radius:10px;padding:10px;font-size:13px;color:#ffb4a3}
-a.btn{display:inline-block;text-decoration:none;text-align:center}
+a.btn{display:inline-block;text-decoration:none;text-align:center;border-radius:10px}a.btn[hidden]{display:none}
+.btn.admbig{display:block;margin:4px 0 14px;padding:16px;font-size:18px;border-radius:14px;background:linear-gradient(180deg,#ffb04a,#f07a1c);color:#1a1209;box-shadow:0 6px 18px rgba(240,120,30,.4)}
 /* ---- удобство на телефоне ---- */
 html{-webkit-tap-highlight-color:transparent;scroll-behavior:smooth}
 body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -255,7 +256,7 @@ body{background-image:none!important;background-color:#0a0706!important}
   <div class="sp"></div>
   <button class="lang" id="lang" type="button">ҚАЗ</button>
   <button class="btn ghost sm" id="install">Установить</button>
-  <a class="btn ghost sm" id="admb" href="/admin" hidden style="text-decoration:none">⚙️ Админка</a><button class="btn ghost sm" id="acc">Войти</button>
+  <a class="btn sm" id="admb" href="/admin" hidden style="text-decoration:none">⚙️ Админка</a><button class="btn ghost sm" id="acc">Войти</button>
   <button class="cartbtn" id="openCart">Корзина <b id="cnt">0</b></button>
 </header>
 <div id="wbar"></div>
@@ -573,12 +574,12 @@ async function cabinet(){
   const u=USER; let orders=[]; try{ orders=await (await fetch("/api/my-orders")).json(); }catch(e){}
   const staff=u.role==="admin"||u.role==="manager";
   { const t=PG.co[PG.co.length-1]; if(t&&t.k==="auth") PG.co.pop(); } pg("cab",()=>cabinet());
-  $("#coBox").innerHTML=`<h2>Личный кабинет</h2><div style="color:var(--mu);margin-bottom:8px">Логин: <b style="color:var(--tx)">${esc(u.login)}</b>${staff?` · <a style="color:var(--ac)" href="/admin">Админ-панель</a>`:""}</div>
-   ${CFG.bonusPct?`<div class="hint" style="background:#241d10;border-color:#6a4a1c;color:#f3c777;margin-bottom:8px">🎁 Бонусы: <b>${fmt(u.bonus||0)}</b><br><small>${CFG.bonusPct}% с каждого доставленного заказа; можно оплатить до ${CFG.bonusMax}% следующего заказа.</small>${CFG.refBonus?`<br><small>Пригласите друга — получите ${fmt(CFG.refBonus)} после его первого заказа.</small><br><button type="button" class="btn ghost sm" id="refc" style="margin-top:6px">Скопировать ссылку-приглашение</button>`:""}</div>`:""}
+  $("#coBox").innerHTML=`<h2>Личный кабинет</h2><div style="color:var(--mu);margin-bottom:8px">Логин: <b style="color:var(--tx)">${esc(u.login)}</b></div>${staff?`<a class="btn admbig" href="/admin">⚙️ Админ-панель</a>`:""}
+   ${CFG.bonusPct&&u.role!=="manager"?`<div class="hint" style="background:#241d10;border-color:#6a4a1c;color:#f3c777;margin-bottom:8px">🎁 Бонусы: <b>${fmt(u.bonus||0)}</b><br><small>${CFG.bonusPct}% с каждого доставленного заказа; можно оплатить до ${CFG.bonusMax}% следующего заказа.</small>${CFG.refBonus?`<br><small>Пригласите друга — получите ${fmt(CFG.refBonus)} после его первого заказа.</small><br><button type="button" class="btn ghost sm" id="refc" style="margin-top:6px">Скопировать ссылку-приглашение</button>`:""}</div>`:""}
    ${u.discount?`<div class="hint" style="background:#1f2a1d;border-color:#35502f;color:#b9e3b3;margin-bottom:8px">Ваша персональная скидка: ${u.discount}%</div>`:""}${u.wholesale?`<div class="hint" style="background:#1f2a1d;border-color:#35502f;color:#b9e3b3">Оптовый доступ активен${u.venue_name?" · "+esc(u.venue_name):""}</div>`:
      u.wholesale_req?`<div class="hint" style="background:#3a2a14;border-color:#6a4a1c;color:#f3c777">Запрос на опт отправлен — ждёт одобрения</div>`:
-     `<details><summary style="cursor:pointer;color:var(--ac)">Я представляю заведение — запросить опт</summary><form class="f" id="wf"><label>Название заведения<input name="venue" required></label><button class="btn sm" type="submit">Отправить запрос</button><div class="err" id="we"></div></form></details>`}
-   <form class="f" id="pf"><label>Имя<input name="name" value="${esc(u.name)}"></label><label>Телефон<input name="phone" type="tel" value="${esc(u.phone)}"></label><label>Адрес по умолчанию<input name="addr" value="${esc(u.addr)}"></label>
+     u.role==="manager"?"":`<details><summary style="cursor:pointer;color:var(--ac)">Я представляю заведение — запросить опт</summary><form class="f" id="wf"><label>Название заведения<input name="venue" required></label><button class="btn sm" type="submit">Отправить запрос</button><div class="err" id="we"></div></form></details>`}
+   <form class="f" id="pf"><label>Имя<input name="name" value="${esc(u.name)}"></label><label>Телефон<input name="phone" type="tel" placeholder="+7 ___ ___ __ __" value="${esc(u.phone)}"></label><label>Адрес по умолчанию<input name="addr" value="${esc(u.addr)}"></label>
     <details><summary style="cursor:pointer;color:var(--mu)">Сменить пароль</summary><div class="f"><label>Старый пароль<input name="oldPassword" type="password"></label><label>Новый пароль<input name="newPassword" type="password" minlength="6"></label></div></details>
     <div class="err" id="pe"></div><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="submit">Сохранить</button><button type="button" class="btn ghost" id="lo">Выйти</button><button type="button" class="btn ghost" onclick="closeCo()">Закрыть</button></div></form>
    <h3 style="margin:16px 0 0">Мои заказы</h3>
@@ -645,6 +646,30 @@ window.notifyBox=(id,i)=>{ const p=find(id), o=p.o[i]; if(!o) return; pg("n:"+id
   $("#co").classList.add("show");
   $("#nf").onsubmit=async e=>{ e.preventDefault(); const f=Object.fromEntries(new FormData(e.target)); try{ await post("/api/notify",{id,i,name:f.name,phone:f.phone}); closeCo(); toast("Готово! Мы вам напишем 🔔"); }catch(x){ $("#ne2").textContent=x.message; } };
 };
+
+/* телефон: +7 стоит всегда, цифры сами встают на места */
+{
+  const bad=()=>ls.get("lang")==="kk"?"Нөмірді толық енгізіңіз":"Введите номер полностью";
+  const isT=e=>e&&e.matches&&e.matches('input[type="tel"]'), dg=s=>s.replace(/\D/g,"");
+  const foreign=s=>/^\s*\+\s*[1-689]/.test(s);
+  const fmtT=d=>"+7 "+[d.slice(0,3),d.slice(3,6),d.slice(6,8),d.slice(8,10)].filter(Boolean).join(" ");
+  const local=(raw,typed)=>{ let d=dg(raw);
+    if(/^\s*\+7/.test(raw)) d=d.slice(1); else if(d.length>10&&/^[78]/.test(d)) d=d.slice(1);
+    if(d[0]==="8"||(!typed&&d.length>10&&d[0]==="7")) d=d.slice(1);
+    return d.slice(0,10); };
+  const check=el=>{ const v=el.value; if(foreign(v)){ el.setCustomValidity(""); return; } const n=v?local(v,true).length:0; el.setCustomValidity(n===10||(!n&&!el.required)?"":(v?bad():"")); };
+  document.addEventListener("focusin",e=>{ const el=e.target; if(!isT(el)||foreign(el.value)) return; const d=local(el.value,false); if(d.length===10||!d) el.value=fmtT(d); check(el); setTimeout(()=>{ if(document.activeElement===el&&!d) el.setSelectionRange(3,3); },0); });
+  document.addEventListener("input",e=>{ const el=e.target; if(!isT(el)) return; const raw=el.value, it=e.inputType||"", del=it.startsWith("delete");
+    if(foreign(raw)&&!del){ check(el); return; }
+    const d=del&&!/^\s*\+7/.test(raw)?dg(raw).slice(0,10):local(raw,it==="insertText");
+    let after=dg(raw.slice(el.selectionStart)).length; const v=fmtT(d); el.value=v;
+    let p=v.length; while(p>3&&after>0){ p--; if(/\d/.test(v[p])) after--; }
+    if(del) while(p>3&&v[p-1]===" ") p--;
+    p=Math.max(3,p); el.setSelectionRange(p,p); check(el); });
+  document.addEventListener("focusout",e=>{ const el=e.target; if(isT(el)&&!foreign(el.value)&&!local(el.value,true)){ el.value=""; check(el); } });
+  /* пустой «+7» в необязательном поле не отправляем */
+  document.addEventListener("submit",e=>e.target.querySelectorAll('input[type="tel"]').forEach(el=>{ if(!foreign(el.value)&&!local(el.value,true)) el.value=""; }),true);
+}
 
 /* ---- қазақша / язык интерфейса ---- */
 const LANG=ls.get("lang")||"ru";
