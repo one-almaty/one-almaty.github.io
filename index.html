@@ -346,8 +346,11 @@ $("#ageNo").onclick=()=>{ $("#age .box").innerHTML="<h2>Доступ закры�
 /* данные */
 async function load(){
   try{
-    const d = await (await fetch("/api/catalog")).json();
-    CAT = d.products||[]; CFG = d.cfg||CFG; VENUE = d.venue||null; USER = d.user||null;
+    const fo = Promise.race([fetch("https://tdumhwpmfqvslfgzjbni.supabase.co/functions/v1/flav?v=out").then(r=>r.json()).then(x=>x.out||[]),new Promise(r=>setTimeout(()=>r([]),4000))]).catch(()=>[]);
+    const d = await (await fetch("/api/catalog")).json(), no=new Set((await fo).map(x=>x.join("\t")));
+    CAT = d.products||[];
+    /* закончившиеся вкусы гостям не показываем; закончились все — фасовки нет в наличии */
+    if(no.size) CAT.forEach(p=>p.o.forEach((o,i)=>{ if(!o.fl||!o.fl.length) return; const k=o.fl.map((f,j)=>j).filter(j=>!no.has([p.id,i,o.fl[j]].join("\t"))); if(k.length===o.fl.length) return; if(!k.length) o.s=0; o.fg=(o.fg||[]).length?k.map(j=>o.fg[j]):o.fg; o.fl=k.map(j=>o.fl[j]); })); CFG = d.cfg||CFG; VENUE = d.venue||null; USER = d.user||null;
     cart = cart.filter(c=>find(c.id)&&find(c.id).o[c.i]);
   }catch(e){ $("#grid").innerHTML='<div class="empty">Не удалось загрузить каталог. Проверьте интернет.</div>'; return; }
   { const h=$(".hero"), hs=CFG.hero||"/hero-default.jpg"; h.classList.add("img"); h.style.backgroundImage=`linear-gradient(0deg,rgba(10,7,6,.95) 0%,rgba(10,7,6,0) 32%),linear-gradient(90deg,rgba(8,6,5,.9) 0%,rgba(8,6,5,.5) 50%,rgba(8,6,5,.05) 100%),url(${hs})`; }
