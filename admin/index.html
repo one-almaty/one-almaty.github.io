@@ -44,6 +44,15 @@ header b{margin-right:8px}
 .tab{background:transparent;color:var(--mu);padding:7px 12px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.mcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;font-size:17px;font-weight:700;color:var(--tx);text-align:left;min-height:96px}.mcard .mi{font-size:30px}.mcard .mb{position:absolute;top:10px;right:10px}
 .tab.on{background:var(--card);color:var(--tx);font-weight:700}
+/* «Заказы»: красный — есть новые, зелёный — всё разобрано */
+#ordbar{display:contents}.tab.ord{font-size:17px;font-weight:800;padding:12px 20px;border:2px solid var(--line);border-radius:14px;color:var(--tx)}
+.ord.ok{background:#1d4a26;border-color:#6fbf73;color:#dcffe0}
+.ord.hot{background:#c22a1c;border-color:#ff7a5c;color:#fff;animation:ordp 1.3s ease-in-out infinite}
+.ord .pill.new{background:#fff;color:#b3200f;font-size:16px;font-weight:800;padding:2px 11px}.tab.ord.on{outline:2px solid #fff;outline-offset:-5px}
+.mcard.ord{grid-column:1/-1;order:-1;flex-direction:row;align-items:center;gap:14px;font-size:24px;min-height:104px;border-width:2px}.mcard.ord .mi{font-size:40px}.mcard.ord .mb{position:static;margin-left:auto}.mcard.ord .pill.new{font-size:22px;padding:4px 16px}
+@keyframes ordp{50%{box-shadow:0 0 22px 4px rgba(255,70,40,.75)}}
+@media(prefers-reduced-motion:reduce){.ord.hot{animation:none}}
+@media(max-width:700px){.tab.ord{order:4;flex:1 1 100%;padding:15px;font-size:19px}}
 main{max-width:1100px;margin:auto;padding:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
 .card h3{margin:0 0 10px;font-size:15px;color:var(--mu);font-weight:600}
@@ -119,7 +128,7 @@ summary .n{flex:1}
 </div>
 <div id="app" hidden>
   <header>
-    <b>ONE</b><span id="locsw" class="locsw"></span><button class="btn ghost sm" id="back" hidden>← Меню</button><b id="ttl" style="font-size:15px"></b><span id="tabs"></span>
+    <b>ONE</b><span id="locsw" class="locsw"></span><button class="btn ghost sm" id="back" hidden>← Меню</button><b id="ttl" style="font-size:15px"></b><span id="ordbar"></span><span id="tabs"></span>
     <span style="flex:1"></span><span class="muted" id="who"></span>
     <a class="btn ghost sm" id="shopb" href="/" title="Посмотреть магазин глазами клиента" style="text-decoration:none">🛍<span class="shopt"> Магазин</span></a><button class="btn ghost sm" id="tfb" title="Двойная защита входа">🔐</button><button class="btn ghost sm" id="out">Выйти</button>
   </header>
@@ -150,7 +159,8 @@ let posOpen=false, tab="orders", days=7, ME=null, lastNew=-1;
 async function poll(){ try{ const r=await api("/admin/api/pending"); const bt=document.querySelector('.tab[data-t="orders"]'); if(bt) bt.innerHTML="Заказы"+(r.new?` <span class="pill new">${r.new}</span>`:""); const mt=document.querySelector('.tab[data-t="msg"]'); if(mt) mt.innerHTML="Чат"+(r.notices?` <span class="pill new">${r.notices}</span>`:""); const st=document.querySelector('.tab[data-t="stock"]'); if(st) st.innerHTML="Склад"+(r.notify?` <span class="pill new">${r.notify}</span>`:""); const sf=document.querySelector('.tab[data-t="shifts"]'); if(sf) sf.innerHTML="Смены"+(r.bad?` <span class="pill cancelled">${r.bad}</span>`:""); const rv=document.querySelector('.tab[data-t="rev"]'); if(rv) rv.innerHTML="Отзывы"+(r.reviews?` <span class="pill new">${r.reviews}</span>`:""); document.title=(r.new?"("+r.new+") ":"")+"ONE — админка";
   if(lastNew>=0 && r.new>lastNew){ try{ navigator.vibrate&&navigator.vibrate([200,100,200]); const c=new (window.AudioContext||window.webkitAudioContext)(), o=c.createOscillator(), g=c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value=880; g.gain.value=.15; o.start(); o.stop(c.currentTime+.25); }catch(e){} if(tab==="orders") orders(); }
   lastNew=r.new; }catch(e){} }
-{ const _p=poll; poll=async function(){ await _p(); badges(); }; }
+{ const _p=poll; poll=async function(){ await _p(); badges(); ordCol(); }; }
+function ordCol(){ if(lastNew<0) return; document.querySelectorAll(".ord").forEach(b=>{ b.classList.toggle("hot",lastNew>0); b.classList.toggle("ok",!lastNew); }); }
 setInterval(()=>{ if(!$("#app").hidden) poll(); },20000);
 
 function showLogin(){ NV.st=[]; NV.cur=null; nvUp(); try{sessionStorage.removeItem("loc_ok");}catch(e){} $("#app").hidden=true; $("#login").hidden=false; $("#lg").focus(); }
@@ -162,9 +172,9 @@ function pickLoc(me,sw){ const d=document.createElement("div"); if(sw) d.id="swp
 async function enter(me){ let ok=false; try{ ok=sessionStorage.getItem("loc_ok")==="1"; }catch(e){} if(ok) return enter0(me); pickLoc(me); }
 async function enter0(me){ ME=me; try{ if(getLoc()==="all"&&me.role!=="admin") localStorage.setItem("one_loc","mak"); }catch(e){} $("#login").hidden=true; $("#app").hidden=false; const t=TABS[me.role]||TABS.manager;
   $("#who").textContent=(me.name||me.login)+" · "+(me.role==="admin"?"админ":"менеджер"); const LS={mak:"Макат",baz:"Байз",all:"Общ"}, cur=getLoc(); $("#locsw").innerHTML=Object.entries(LS).filter(([k])=>k!=="all"||me.role==="admin").map(([k,v])=>`<button data-l="${k}" class="${k===cur?"on":""}" title="${LN[k]}">${v}</button>`).join(""); $("#locsw").querySelectorAll("button").forEach(b=>b.onclick=()=>{ if(b.dataset.l===getLoc()) return; try{localStorage.setItem("one_loc",b.dataset.l); sessionStorage.setItem("loc_ok","1");}catch(e){} location.reload(); });
-  $("#tabs").innerHTML=t.map(([k,v])=>`<button class="tab" data-t="${k}">${v}</button>`).join("");
+  const tb=([k,v])=>`<button class="tab${k==="orders"?" ord":""}" data-t="${k}">${v}</button>`; $("#ordbar").innerHTML=t.filter(x=>x[0]==="orders").map(tb).join(""); $("#tabs").innerHTML=t.filter(x=>x[0]!=="orders").map(tb).join("");
   document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>go(b.dataset.t));
-  if(me.role==='admin'){ $('#tabs').style.display='none'; showMenu(); poll(); } else { $('#tabs').style.display=''; $('#back').hidden=true; $('#ttl').textContent=''; inMenu=false; tab='pos'; go(tab); poll(); } if(me.role==='manager'){ api('/admin/api/pending').then(r=>{ if(r.notices) go('msg'); }).catch(()=>{}); } }
+  if(me.role==='admin'){ $('#tabs').style.display='none'; $('#ordbar').style.display='none'; showMenu(); poll(); } else { $('#tabs').style.display=''; $('#ordbar').style.display=''; $('#back').hidden=true; $('#ttl').textContent=''; inMenu=false; tab='pos'; go(tab); poll(); } if(me.role==='manager'){ api('/admin/api/pending').then(r=>{ if(r.notices) go('msg'); }).catch(()=>{}); } }
 $("#lb").onclick=async()=>{ try{ const r=await api("/api/login","POST",{login:$("#lg").value,password:$("#pw").value,code:$("#cd").value}); if(!["admin","manager"].includes(r.user.role)){ await api("/api/logout"); throw new Error("У этой учётной записи нет доступа к админке"); } enter(await api("/admin/api/me")); }catch(e){ $("#le").textContent=e.message; if(e.d&&e.d.need2fa){ $("#cd").hidden=false; $("#cd").focus(); } } };
 $("#pw").onkeydown=e=>{ if(e.key==="Enter") $("#lb").click(); };$("#cd").onkeydown=e=>{ if(e.key==="Enter") $("#lb").click(); };
 $("#out").onclick=async()=>{ XA=null; await api("/api/logout").catch(()=>{}); showLogin(); };
@@ -172,8 +182,8 @@ const ICON={dash:"📊",orders:"📦",pos:"🧾",shifts:"🕒",money:"💰",fin:
 let inMenu=false;
 function badges(){ document.querySelectorAll("[data-b]").forEach(e=>{ const t=document.querySelector('.tab[data-t="'+e.dataset.b+'"] .pill'); e.innerHTML=t?t.outerHTML:""; }); }
 function showMenu(){ nv("menu",showMenu,true); inMenu=true; tab=""; $("#back").hidden=true; $("#ttl").textContent=""; document.querySelectorAll(".tab").forEach(b=>b.classList.remove("on"));
-  $("#view").innerHTML='<h3 style="margin:4px 0 12px">Что открыть?</h3><div class="mgrid">'+TABS.admin.map(([k,v])=>`<button class="mcard" data-m="${k}"><span class="mi">${ICON[k]||"•"}</span><span>${v}</span><span class="mb" data-b="${k}"></span></button>`).join("")+'</div>';
-  document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>go(b.dataset.m)); badges(); window.scrollTo(0,0); }
+  $("#view").innerHTML='<h3 style="margin:4px 0 12px">Что открыть?</h3><div class="mgrid">'+TABS.admin.map(([k,v])=>`<button class="mcard${k==="orders"?" ord":""}" data-m="${k}"><span class="mi">${ICON[k]||"•"}</span><span>${v}</span><span class="mb" data-b="${k}"></span></button>`).join("")+'</div>';
+  document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>go(b.dataset.m)); badges(); ordCol(); window.scrollTo(0,0); }
 $("#back").onclick=()=>showMenu();
 let ptsDays=7, ptsCover=14;
 async function pts(){
