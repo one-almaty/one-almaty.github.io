@@ -2,6 +2,11 @@
 <html lang="ru">
 <head>
 <script>
+/* приложение на телефоне всегда открывается с ассортимента; в админку — по кнопке «Админка». В обычном браузере адрес /admin/ работает как раньше */
+try{ const nt=(performance.getEntriesByType("navigation")[0]||{}).type;
+  if((/; wv\)/.test(navigator.userAgent)||matchMedia("(display-mode: standalone)").matches)&&!sessionStorage.getItem("app_in")){ sessionStorage.setItem("app_in","1"); if(nt!=="back_forward"&&nt!=="reload"){ document.documentElement.style.visibility="hidden"; location.replace("/"); } } }catch(e){}
+</script>
+<script>
 (function(){var B="https://tdumhwpmfqvslfgzjbni.supabase.co/functions/v1/one",H="x-session",f=window.fetch.bind(window);
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
 function mine(s){return s.charAt(0)==="/"&&(s.indexOf("/api/")===0||s.indexOf("/admin/api/")===0||s.indexOf("/uploads/")===0)}
