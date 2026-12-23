@@ -50,6 +50,9 @@ header b{margin-right:8px}
 .ord.hot{background:#c22a1c;border-color:#ff7a5c;color:#fff;animation:ordp 1.3s ease-in-out infinite}
 .ord .pill.new{background:#fff;color:#b3200f;font-size:16px;font-weight:800;padding:2px 11px}.tab.ord.on{outline:2px solid #fff;outline-offset:-5px}
 .mcard.ord{grid-column:1/-1;order:-1;flex-direction:row;align-items:center;gap:14px;font-size:24px;min-height:104px;border-width:2px}.mcard.ord .mi{font-size:40px}.mcard.ord .mb{position:static;margin-left:auto}.mcard.ord .pill.new{font-size:22px;padding:4px 16px}
+.pvt{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}.pvt button{flex:1 0 auto;background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-size:16px;font-weight:700}.pvt button.on{background:var(--ac);color:#1a1209}
+.fvr{display:flex;align-items:center;gap:12px;width:100%;background:transparent;color:var(--tx);border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0;text-align:left;font-size:15px}.fvr .n,.fvl .n{flex:1;min-width:0;overflow-wrap:anywhere}
+.fvl{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}.fvl label{display:grid;text-align:center}.fvl input{width:70px;text-align:center;font-size:16px}.fvl input.z{border-color:var(--red);color:var(--red)}
 @keyframes ordp{50%{box-shadow:0 0 22px 4px rgba(255,70,40,.75)}}
 @media(prefers-reduced-motion:reduce){.ord.hot{animation:none}}
 @media(max-width:700px){.tab.ord{order:4;flex:1 1 100%;padding:15px;font-size:19px}}
@@ -599,13 +602,51 @@ window.stFlag=async(p,i,v)=>{ await api("/admin/api/stock","POST",{pid:p,idx:i,i
 
 /* ---- товары ---- */
 let plist=[], pq="";
-async function prods(){ plist=await api("/admin/api/products"); drawProds(); }
+async function prods(){ fvP=null; plist=await api("/admin/api/products"); drawProds(); }
 function drawProds(){
+  if(pv==="fl") return drawFl();
   const l=plist.filter(p=>!pq||(p.name+" "+p.brand).toLowerCase().includes(pq));
-  $("#view").innerHTML=`<div class="row" style="margin-bottom:10px"><input id="pqi" placeholder="Поиск товара" value="${esc(pq)}"><button class="btn" onclick="newP()">+ Новый товар</button></div><div class="card">${l.map(pRow).join("")||'<span class="muted">Ничего нет</span>'}</div>`;
+  $("#view").innerHTML=pvTabs()+`<div class="row" style="margin-bottom:10px"><input id="pqi" placeholder="Поиск товара" value="${esc(pq)}"><button class="btn" onclick="newP()">+ Новый товар</button></div><div class="card">${l.map(pRow).join("")||'<span class="muted">Ничего нет</span>'}</div>`;
   flInit();
   $("#pqi").oninput=e=>{ pq=e.target.value.toLowerCase(); const pos=e.target.selectionStart; drawProds(); const i=$("#pqi"); i.focus(); i.setSelectionRange(pos,pos); };
 }
+/* ---- вкусы: список табаков → вкусы фасовки и их количество ---- */
+let pv="tob", fvP=null, fvI=0, fvQ=null, fvS="";
+const pvTabs=()=>`<div class="pvt">${[["tob","📦 Табаки и товары"],["fl","🍓 Вкусы"]].map(([k,v])=>`<button class="${k===pv?"on":""}" onclick="pvGo('${k}')">${v}</button>`).join("")}</div>`;
+window.pvGo=k=>{ pv=k; pq=""; fvP=null; drawProds(); };
+async function fvApi(body){ let k=""; try{ k=localStorage.getItem("one_s")||""; }catch(e){}
+  const r=await fetch("https://tdumhwpmfqvslfgzjbni.supabase.co/functions/v1/flav",{method:body?"POST":"GET",headers:{"x-session":k,...(body?{"content-type":"application/json"}:{})},body:body?JSON.stringify(body):undefined}), j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error||"Не удалось сохранить количество"); return j; }
+/* пока учёт количества на сервере не включён, поля количества не показываются */
+async function fvLoad(){ try{ const m={}; (await fvApi()).rows.forEach(x=>m[[x.product_id,x.idx,x.loc,x.flavor].join("\t")]=x.qty); fvQ=m; }catch(e){ fvQ=null; } }
+const fvLocs=()=>getLoc()==="all"?["mak","baz"]:[getLoc()], fvN=(id,i,l,f)=>fvQ[[id,i,l,f].join("\t")];
+function drawFl(){ if(fvP) return drawFlP();
+  const l=plist.filter(p=>p.cat==="Табак"&&(!pq||(p.name+" "+p.brand+" "+p.options.map(o=>o.flavors||"").join(" ")).toLowerCase().includes(pq)));
+  $("#view").innerHTML=pvTabs()+`<input id="pqi" placeholder="🔍 Табак или вкус" value="${esc(pq)}" style="width:100%;margin-bottom:10px"><div class="card">${l.map(p=>`<button class="fvr" data-p="${esc(p.id)}">${p.photo?`<img class="pimg" src="${esc(p.photo)}">`:'<span class="pimg"></span>'}<span class="n"><b>${esc(p.name)}</b><br><span class="muted">${p.options.map(o=>`${esc(o.label)}: ${flParse(o.flavors).length||"нет вкусов"}`).join(" · ")}</span></span><span class="muted">›</span></button>`).join("")||'<span class="muted">Ничего нет</span>'}</div>`;
+  document.querySelectorAll(".fvr").forEach(b=>b.onclick=()=>fvOpen(b.dataset.p));
+  $("#pqi").oninput=e=>{ pq=e.target.value.toLowerCase(); const pos=e.target.selectionStart; drawFl(); const i=$("#pqi"); i.focus(); i.setSelectionRange(pos,pos); }; }
+async function fvOpen(id){ nv("fl:"+id,()=>fvOpen(id)); fvP=id; fvI=0; fvS=""; await fvLoad(); if(fvP===id&&tab==="prods"){ drawFlP(); window.scrollTo(0,0); } }
+function drawFlP(){ const p=plist.find(x=>x.id===fvP), o=p.options[fvI]||p.options[0]; if(!o){ $("#view").innerHTML='<p class="muted">У товара нет фасовок</p>'; return; }
+  const all=flParse(o.flavors), L=fvLocs(), two=L.length>1, i=o.idx??fvI;
+  const sum=L.map(l=>all.reduce((a,x)=>a+(fvQ&&fvN(p.id,i,l,x.n)||0),0));
+  $("#view").innerHTML=`<h3 style="margin:2px 0 10px">${esc(p.name)}</h3><div class="pvt">${p.options.map((x,k)=>`<button class="${k===fvI?"on":""}" onclick="fvI=${k};drawFlP()">${esc(x.label)} <span style="opacity:.7">${flParse(x.flavors).length}</span></button>`).join("")}</div>
+  <form class="card" id="fvf"><h3>Добавить вкус · ${esc(o.label)}</h3><input name="n" placeholder="Название вкуса" required autocomplete="off" style="width:100%">
+   <div class="row" style="margin-top:8px">${fvQ?L.map(l=>`<input name="q_${l}" type="number" inputmode="numeric" min="0" placeholder="${two?LN[l]+", шт":"Количество, шт"}" style="flex:1;min-width:110px">`).join(""):""}<button class="btn" type="submit" style="flex:1">+ Добавить</button></div><div id="fve" style="color:#ff8a7a"></div></form>
+  <div class="card"><h3>Вкусы (${all.length})${fvQ&&all.length?" · "+L.map((l,k)=>(two?LN[l]+" ":"всего ")+sum[k]+" шт").join(" · "):""}</h3>${all.map((x,k)=>`<div class="fvl"><span class="n">${esc(x.n)}</span>${fvQ?L.map(l=>{ const q=fvN(p.id,i,l,x.n); return `<label>${two?`<small class="muted">${l==="mak"?"Макат":"Байз"}</small>`:""}<input type="number" inputmode="numeric" value="${q??""}" placeholder="—" class="${q!=null&&q<=0?"z":""}" onchange="fvSet(${k},'${l}',this)"></label>`; }).join(""):""}<button class="btn ghost sm" onclick="fvDel(${k})" title="Убрать вкус">✕</button></div>`).join("")||'<span class="muted">Вкусов пока нет. Добавьте первый выше.</span>'}</div>`;
+  $("#fvf").onsubmit=async e=>{ e.preventDefault(); const f=e.target.elements, n=f.n.value.replace(/[\n;|]+/g," ").trim(), b=e.target.querySelector("button"); if(!n) return;
+    const q=fvQ?L.map(l=>[l,f["q_"+l].value]).filter(x=>x[1]!==""):[]; b.disabled=true;
+    try{ await fvEdit(p.id,i,l=>{ if(l.some(x=>x.n.toLowerCase()===n.toLowerCase())) throw new Error("Такой вкус уже есть в списке"); l.push({n,t:[]}); });
+      let er=""; for(const [l,v] of q) try{ await fvApi({op:"set",pid:p.id,idx:i,loc:l,flavor:n,qty:+v}); fvQ[[p.id,i,l,n].join("\t")]=+v; }catch(x){ er=x.message; }
+      drawFlP(); $("#fvf").elements.n.focus(); if(er) $("#fve").textContent="Вкус добавлен, но количество не сохранилось: "+er;
+    }catch(x){ $("#fve").textContent=x.message; b.disabled=false; } }; }
+/* список вкусов хранится в товаре: берём свежий товар, меняем одну фасовку, сохраняем */
+async function fvEdit(id,i,fn){ plist=await api("/admin/api/products"); const p=plist.find(x=>x.id===id); if(!p) throw new Error("Товар не найден");
+  const o=p.options.find((x,k)=>(x.idx??k)===i), l=flParse(o.flavors); fn(l); const v=flStr(l);
+  await api("/admin/api/products/"+id,"PUT",{name:p.name,brand:p.brand,cat:p.cat,color:p.color,active:p.active?1:0,strength:p.strength||"",badge:p.badge||"",descr:p.descr||"",tags:p.tags||"",
+    options:p.options.map(x=>({idx:x.idx??"",label:x.label,retail:x.retail??"",wholesale:x.wholesale??"",cost:x.cost??"",flavors:x===o?v:x.flavors||"",in_stock:1}))}); o.flavors=v; }
+const fvAt=k=>{ const p=plist.find(x=>x.id===fvP), o=p.options[fvI]; return {p,i:o.idx??fvI,n:flParse(o.flavors)[k].n}; };
+window.fvSet=async(k,l,el)=>{ const {p,i,n}=fvAt(k); if(el.value==="") return drawFlP(); const v=Math.round(+el.value); try{ await fvApi({op:"set",pid:p.id,idx:i,loc:l,flavor:n,qty:v}); fvQ[[p.id,i,l,n].join("\t")]=v; drawFlP(); }catch(e){ alert(e.message); drawFlP(); } };
+window.fvDel=async k=>{ const {p,i,n}=fvAt(k); if(!confirm("Убрать вкус «"+n+"»?")) return; try{ await fvEdit(p.id,i,l=>{ const j=l.findIndex(x=>x.n===n); if(j>=0) l.splice(j,1); }); if(fvQ) await fvApi({op:"del",pid:p.id,idx:i,flavor:n}); }catch(e){ alert(e.message); } await fvLoad(); drawFlP(); };
 const pRow=p=>`<details ${p._open?"open":""}><summary class="${p.active?"":"off"}"><label class="pimgw" title="Нажмите, чтобы сменить фото" onclick="event.stopPropagation()">${p.photo?`<img class="pimg" src="${esc(p.photo)}">`:`<span class="pimg" style="display:flex;align-items:center;justify-content:center;color:var(--mu);font-size:11px;text-align:center">+ фото</span>`}<input type="file" accept="image/png,image/jpeg,image/webp" hidden onchange="photo('${p.id}',this)"></label><span class="n"><b>${esc(p.name||"(без названия)")}</b><br><span class="muted">${esc(p.brand)} · ${esc(p.cat)} · ${p.options.map(o=>esc(o.label)).join(", ")}</span></span>${p.active?"":'<span class="pill">скрыт</span>'}</summary>
  <form onsubmit="saveP(event,'${p.id}')" style="padding:10px 0;display:grid;gap:8px">
   <div class="row"><select name="badge" title="Бейдж"><option value="">без бейджа</option>${["Новинка","Акция","Хит","Топ"].map(k=>`<option${k===p.badge?" selected":""}>${k}</option>`).join("")}</select><select name="strength" title="Крепость"><option value="">крепость не указана</option>${[["light","лёгкий"],["medium","средний"],["strong","крепкий"]].map(([k,v])=>`<option value="${k}"${k===p.strength?" selected":""}>${v}</option>`).join("")}</select></div>
