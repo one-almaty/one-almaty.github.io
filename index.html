@@ -237,6 +237,14 @@ body{background-image:none!important;background-color:#0a0706!important}
 .flv{color:#ffb04a;font-weight:700;font-size:16px;margin:4px 0 2px}
 .fl .tag{font-size:13px;padding:4px 10px;margin:3px 4px 0 0}
 .tag{display:inline-block;font-size:11px;color:#ffb04a;border:1px solid rgba(255,140,50,.35);border-radius:99px;padding:1px 7px;margin:2px 3px 0 0}
+.addr{max-width:1100px;margin:12px auto 0;padding:0 16px}
+.addr .in{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;background:rgba(27,21,17,.92);border:1px solid rgba(255,140,50,.28);border-radius:16px;padding:14px 16px}
+.addr .w{flex:1 1 130px;min-width:0}.addr small{display:block;color:var(--mu);font-size:12px;margin-bottom:2px}.addr .w>b{font-size:17px}
+.addr .hr{display:grid;grid-template-columns:auto auto;gap:3px 14px;font-size:15px;justify-content:start}.addr .hr span{color:var(--mu)}.addr .hr b{font-variant-numeric:tabular-nums}
+.addr .hr .now{color:#ffb04a}
+.addr .st1{display:inline-block;margin-top:6px;font-size:13px;font-weight:700}.addr .st1.o{color:#8fd694}.addr .st1.c{color:#ffb4a3}
+.addr a.btn{flex:0 0 auto;text-decoration:none;text-align:center}
+@media (max-width:640px){.addr{padding:0 10px}.addr a.btn{flex:1 1 100%}}
 </style>
 </head>
 <body>
@@ -259,6 +267,11 @@ body{background-image:none!important;background-color:#0a0706!important}
   <path d="M34 102h52l-6 16H40z" fill="url(#mt)"/><rect x="54" y="118" width="12" height="62" fill="url(#mt)"/>
   <path d="M28 180h64c10 8 14 24 14 44H14c0-20 4-36 14-44z" fill="url(#mt)"/><ellipse cx="60" cy="226" rx="46" ry="6" fill="#000" opacity=".5"/></svg></div>
  <h1>Всё для кальяна</h1><p>Табаки, угли и аксессуары. Выберите фасовку — оформите заказ за минуту.</p></section>
+<section class="addr" aria-label="Адрес и время работы"><div class="in">
+ <div class="w"><small>Адрес</small><b>Макатаева 121</b><br><span class="st1" id="opSt"></span></div>
+ <div class="w"><small>Время работы</small><div class="hr"><span data-g="0">Вс–Чт</span><b data-g="0">16:00–02:00</b><span data-g="1">Пт–Сб</span><b data-g="1">16:00–04:00</b></div></div>
+ <a class="btn ghost" target="_blank" rel="noopener" href="https://2gis.kz/almaty/search/%D0%9C%D0%B0%D0%BA%D0%B0%D1%82%D0%B0%D0%B5%D0%B2%D0%B0%20121">Как добраться</a>
+</div></section>
 <div class="bar"><input id="q" type="search" list="fls" placeholder="Название, бренд или вкус"><datalist id="fls"></datalist><select id="brand"><option value="">Все бренды</option></select><select id="strength" style="display:none"><option value="">Крепость</option><option value="light">Лёгкий</option><option value="medium">Средний</option><option value="strong">Крепкий</option></select></div>
 <div class="chips" id="chips"></div>
 <div class="tgs" id="tgs"></div>
@@ -304,6 +317,23 @@ let CAT = [], CFG = {}, VENUE = null, USER = null, cat = "Все", cart = jget("
 let SID = ls.get("sid"); if(!SID){ SID = Math.random().toString(36).slice(2)+Date.now().toString(36); ls.set("sid",SID); }
 const ev = (type,a="",b=0) => { try{ fetch("/api/event",{method:"POST",headers:J,body:JSON.stringify({sid:SID,type,a,b}),keepalive:true}).catch(()=>{}) }catch(e){} };
 
+/* кнопка «Назад» телефона: всегда на один шаг назад — к предыдущей странице или окну; из приложения выходит только с главной */
+const PG={cats:[],co:[]};                       /* пройденные разделы и страницы внутри окна */
+const pg=(k,fn)=>{ const t=PG.co[PG.co.length-1]; if(t&&t.k===k) t.fn=fn; else if(PG.co.length>1&&PG.co[PG.co.length-2].k===k) PG.co.pop(); else PG.co.push({k,fn}); navUp(); };
+const pgOnly=(k,fn)=>{ PG.co=[{k,fn}]; navUp(); };
+function navLayers(){ const on=i=>$("#"+i)&&$("#"+i).classList.contains("show")?1:0; if(!on("co")) PG.co=[];
+  return [[$("#flp")?1:0,()=>flClose()],[$("#mixp")?1:0,()=>$("#mixp").remove()],
+    [on("co")?Math.max(1,PG.co.length):0,()=>{ if(PG.co.length>1){ PG.co.pop(); PG.co[PG.co.length-1].fn(); $("#co").scrollTop=0; $("#coBox").scrollTop=0; } else closeCo(); }],
+    [on("drawer"),()=>$("#drawer").classList.remove("show")],[PG.cats.length,()=>setCat(PG.cats.pop(),true)]]; }
+const navN=()=>navLayers().reduce((a,x)=>a+x[0],0), navD=()=>(history.state&&history.state.ov)||0;
+let navW=0, navQ=0;
+function navSyncH(){ if(navW) return; const n=navN(); let d=navD(); if(n>d) while(d<n) history.pushState({ov:++d},""); else if(n<d){ navW=setTimeout(()=>{ navW=0; navSyncH(); },600); history.go(n-d); } }
+function navUp(){ if(navQ) return; navQ=1; queueMicrotask(()=>{ navQ=0; navSyncH(); }); }
+addEventListener("popstate",()=>{ if(navW){ clearTimeout(navW); navW=0; navSyncH(); return; } for(let g=50;g--&&navN()>navD();){ const l=navLayers().find(x=>x[0]); if(!l) break; l[1](); } });
+{ const mo=new MutationObserver(navUp); ["co","drawer"].forEach(i=>mo.observe(document.getElementById(i),{attributes:true,attributeFilter:["class"]})); mo.observe(document.body,{childList:true}); }
+function setCat(c,back){ if(!back&&c!==cat){ if(c==="Все") PG.cats=[]; else if(PG.cats[PG.cats.length-1]===c) PG.cats.pop(); else PG.cats.push(cat); }
+  cat=c; document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x.dataset.c===c)); render(); navSync(); navUp(); }
+
 /* возраст */
 if(ls.get("age18")!=="1") $("#age").classList.add("show");
 $("#ageYes").onclick=()=>{ ls.set("age18","1"); $("#age").classList.remove("show"); setTimeout(()=>{ try{ ibShow(); }catch(e){} },5000); };
@@ -330,7 +360,7 @@ async function load(){
   $("#chips").innerHTML=cats.map(c=>`<button class="chip${c===cat?" on":""}" data-c="${esc(c)}">${c==="Хиты"?"🔥 Хиты":c==="Избранное"?"♥ Избранное":esc(c)}</button>`).join("");
   render(); drawCart();
 }
-$("#chips").onclick=e=>{const c=e.target.dataset.c; if(!c)return; cat=c; document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x.dataset.c===c)); render();};
+$("#chips").onclick=e=>{const c=e.target.dataset.c; if(!c)return; setCat(c);};
 $("#tgs").onclick=e=>{ const t=e.target.dataset.t; if(!t) return; tag=tag===t?"":t; document.querySelectorAll(".tg").forEach(x=>x.classList.toggle("on",x.dataset.t===tag)); render(); };
 const find = id => CAT.find(p=>p.id===id);
 const wSum=()=>cart.reduce((s,c)=>{const o=(find(c.id)||{o:[]}).o[c.i];return o?s+(o.w??o.r)*c.qty:s},0);
@@ -411,7 +441,7 @@ window.mixOpen=()=>{ let m=$("#mixp"); if(m) m.remove(); m=document.createElemen
   m.innerHTML=`<div style="background:#1b1511;border-radius:18px 18px 0 0;max-width:560px;width:100%;height:88vh;overflow:auto;padding:18px"><h3 style="margin:0 0 4px">🍹 Миксология</h3><p style="color:var(--mu);margin:0 0 12px;font-size:13px">Какие вкусы хорошо сочетаются. Цвет полосы показывает долю каждого вкуса.</p>${chips}${body||'<p style="color:var(--mu)">Скоро здесь появятся готовые сочетания.</p>'}<p style="color:var(--mu);font-size:12px;margin:12px 0">Пропорции примерные — подбирайте под свой вкус. Спросите у менеджера, если нужна помощь.</p><button class="btn" style="width:100%" onclick="document.getElementById('mixp').remove()">Закрыть</button></div>`; document.body.appendChild(m); };
 window.flClose=()=>{ const m=$("#flp"); if(m) m.remove(); };
 window.flDone=(id,i,qty,f)=>{ flClose(); add(id,i,qty,f); };
-window.openP=id=>{ const p=find(id); ev("view",id);
+window.openP=id=>{ const p=find(id); if(!p) return; pg("p:"+id,()=>openP(id)); ev("view",id);
   const sim=p.st?CAT.filter(x=>x.id!==id&&x.c===p.c&&x.st===p.st&&x.o.some(o=>o.s)).slice(0,8):[];
   const same=CAT.filter(x=>x.id!==id&&x.c===p.c);
   $("#coBox").innerHTML=`<div class="ph big">${art(p)}</div><h2>${esc(p.n)}</h2><div style="color:var(--mu)">${esc(p.b)}${p.st?` · <span class="st ${p.st}">${ST_L[p.st]}</span>`:""}</div>
@@ -429,7 +459,7 @@ window.openP=id=>{ const p=find(id); ev("view",id);
   fetch("/api/reviews?id="+encodeURIComponent(id)).then(r=>r.json()).then(l=>{ const el=$("#rvs"); if(el) el.innerHTML=l.length?l.map(r=>`<div class="rv"><b style="color:var(--tx)">${esc(r.name)}</b> <span class="stars">${"★".repeat(r.rating)}</span><div>${esc(r.text)}</div></div>`).join(""):"Пока нет отзывов"; }).catch(()=>{});
   const cs=$("#cmpS"); if(cs) cs.onchange=()=>{ const x=find(cs.value), r=$("#cmpR"); if(!x){ r.innerHTML=""; return; } const mn=a=>{ const o=a.o.find(o=>o.s)||a.o[0]; return o?o.l+" — "+fmt(o.r):"—"; };
     r.innerHTML=`<table class="cmp"><tr><th></th><th>${esc(p.n)}</th><th>${esc(x.n)}</th></tr><tr><td>Бренд</td><td>${esc(p.b)}</td><td>${esc(x.b)}</td></tr><tr><td>Крепость</td><td>${ST_L[p.st]||"—"}</td><td>${ST_L[x.st]||"—"}</td></tr><tr><td>Вкус</td><td>${esc((p.tg||[]).join(", "))||"—"}</td><td>${esc((x.tg||[]).join(", "))||"—"}</td></tr><tr><td>Рейтинг</td><td>${p.rn?"★ "+p.rt:"—"}</td><td>${x.rn?"★ "+x.rt:"—"}</td></tr><tr><td>От</td><td>${esc(mn(p))}</td><td>${esc(mn(x))}</td></tr></table>`; }; };
-window.reviewBox=id=>{ const p=find(id); if(!USER){ authBox("login","Войдите в кабинет, чтобы оставить отзыв"); return; }
+window.reviewBox=id=>{ const p=find(id); if(!USER){ authBox("login","Войдите в кабинет, чтобы оставить отзыв"); return; } pg("r:"+id,()=>reviewBox(id));
   $("#coBox").innerHTML=`<h2>Отзыв: ${esc(p.n)}</h2><p style="color:var(--mu);font-size:14px">Отзыв можно оставить после заказа этого товара. Он появится после проверки.</p><form class="f" id="rf"><label>Оценка<select name="rating"><option value="5">★★★★★ — отлично</option><option value="4">★★★★ — хорошо</option><option value="3">★★★ — нормально</option><option value="2">★★ — слабо</option><option value="1">★ — плохо</option></select></label><label>Комментарий<textarea name="text" maxlength="500" placeholder="Вкус, дымность, крепость…"></textarea></label><div class="err" id="rve"></div><div style="display:flex;gap:10px"><button class="btn" type="submit">Отправить</button><button type="button" class="btn ghost" onclick="openP('${id}')">Назад</button></div></form>`;
   $("#rf").onsubmit=async e=>{ e.preventDefault(); const f=Object.fromEntries(new FormData(e.target)); try{ await post("/api/review",{id,rating:f.rating,text:f.text}); closeCo(); toast("Спасибо! Отзыв появится после проверки"); }catch(x){ $("#rve").textContent=x.message; } }; };
 
@@ -480,6 +510,7 @@ $("#closeCart").onclick=()=>$("#drawer").classList.remove("show");
 /* оформление: оплата сразу через Kaspi */
 window.checkout=()=>{
   if(short()) return;
+  pgOnly("order",()=>checkout());
   const me=USER||jget("me",{});
   $("#coBox").innerHTML=`<h2>Оформление заказа</h2>
   <form class="f" id="cf">
@@ -504,6 +535,9 @@ window.checkout=()=>{
 };
 function done(d,w){
   cart=[]; saveCart(); coupon=null; ls.del("coupon"); useBonus=false; drawCart(); $("#drawer").classList.remove("show"); load();
+  const again=()=>done0(d,w); pgOnly("done",again); done0(d,w);
+}
+function done0(d,w){
   $("#coBox").innerHTML=`<h2>Заказ принят</h2>
    ${d.open===false?`<div class="hint" style="background:#3a1f14;margin-bottom:10px">🌙 ${esc(CFG.closedMsg)}</div>`:""}${d.slot?`<div style="color:var(--mu);margin-bottom:8px">Когда: <b style="color:var(--tx)">${esc(d.slot)}</b></div>`:""}
    <div class="codebox"><small>Номер заказа</small><b>${esc(d.code)}</b><small>${w==="Самовывоз"?"Укажите его в комментарии при оплате по ссылке Kaspi.":"1) Укажите его в комментарии при оплате по ссылке Kaspi.<br>2) Впишите его в строку «Комментарий курьеру» в приложении, где вызываете курьера."}</small></div>
@@ -514,12 +548,13 @@ function done(d,w){
    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${esc(d.whatsapp)}?text=${encodeURIComponent(d.text)}">Отправить чек в WhatsApp</a><button class="btn ghost" id="cp">Скопировать заказ</button><button class="btn ghost" onclick="trackBox('${esc(d.code)}')">Отследить заказ</button><button class="btn ghost" onclick="closeCo()">Готово</button></div>`;
     $("#cp").onclick=async()=>{try{await navigator.clipboard.writeText(d.text);$("#cp").textContent="Скопировано ✓"}catch(e){$("#cp").textContent="Выделите вручную"}};
 }
-window.closeCo=()=>$("#co").classList.remove("show");
+window.closeCo=()=>{ PG.co=[]; $("#co").classList.remove("show"); navUp(); };
 
 /* личный кабинет */
 const ST={new:"Ждёт оплаты",confirmed:"Подтверждён",paid:"Оплачен",delivered:"Доставлен",cancelled:"Отменён"};
 $("#acc").onclick=()=>USER?cabinet():authBox("login");
 function authBox(mode,msg){
+  pg("auth",()=>USER?cabinet():authBox(mode,msg));
   $("#coBox").innerHTML=`<h2>${mode==="login"?"Вход в кабинет":"Регистрация"}</h2>
   <div class="tabs"><button class="${mode==="login"?"on":""}" onclick="authBox('login')">Вход</button><button class="${mode==="reg"?"on":""}" onclick="authBox('reg')">Регистрация</button></div>
   <form class="f" id="af">
@@ -535,6 +570,7 @@ function authBox(mode,msg){
 async function cabinet(){
   const u=USER; let orders=[]; try{ orders=await (await fetch("/api/my-orders")).json(); }catch(e){}
   const staff=u.role==="admin"||u.role==="manager";
+  { const t=PG.co[PG.co.length-1]; if(t&&t.k==="auth") PG.co.pop(); } pg("cab",()=>cabinet());
   $("#coBox").innerHTML=`<h2>Личный кабинет</h2><div style="color:var(--mu);margin-bottom:8px">Логин: <b style="color:var(--tx)">${esc(u.login)}</b>${staff?` · <a style="color:var(--ac)" href="/admin">Админ-панель</a>`:""}</div>
    ${CFG.bonusPct?`<div class="hint" style="background:#241d10;border-color:#6a4a1c;color:#f3c777;margin-bottom:8px">🎁 Бонусы: <b>${fmt(u.bonus||0)}</b><br><small>${CFG.bonusPct}% с каждого доставленного заказа; можно оплатить до ${CFG.bonusMax}% следующего заказа.</small>${CFG.refBonus?`<br><small>Пригласите друга — получите ${fmt(CFG.refBonus)} после его первого заказа.</small><br><button type="button" class="btn ghost sm" id="refc" style="margin-top:6px">Скопировать ссылку-приглашение</button>`:""}</div>`:""}
    ${u.discount?`<div class="hint" style="background:#1f2a1d;border-color:#35502f;color:#b9e3b3;margin-bottom:8px">Ваша персональная скидка: ${u.discount}%</div>`:""}${u.wholesale?`<div class="hint" style="background:#1f2a1d;border-color:#35502f;color:#b9e3b3">Оптовый доступ активен${u.venue_name?" · "+esc(u.venue_name):""}</div>`:
@@ -567,13 +603,19 @@ $("#install").onclick=async()=>{ if(!dip) return; dip.prompt(); await dip.userCh
 if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});
 
 if(!sessionStorage.getItem("v")){ try{sessionStorage.setItem("v","1")}catch(e){} ev("visit"); }
-load();
+load(); navUp();
+
+/* открыт ли магазин сейчас: Вс–Чт 16:00–02:00, Пт–Сб 16:00–04:00, время Алматы */
+const shopNow=t=>{ const a=new Date((t||Date.now())+5*36e5), h=a.getUTCHours()+a.getUTCMinutes()/60, end=d=>d===5||d===6?4:2, d=a.getUTCDay(), y=(d+6)%7;
+  if(h<end(y)) return {open:true,till:end(y),day:y}; return h>=16?{open:true,till:end(d),day:d}:{open:false,day:d}; };
+function opDraw(){ const s=shopNow(), e=$("#opSt"), g=s.day===5||s.day===6?"1":"0"; const x=s.open?"Открыто до 0"+s.till+":00":"Закрыто, откроемся в 16:00"; if(e.dataset.x!==x){ e.dataset.x=x; e.textContent=x; } e.className="st1 "+(s.open?"o":"c"); document.querySelectorAll(".addr [data-g]").forEach(q=>q.classList.toggle("now",q.dataset.g===g)); }
+opDraw(); setInterval(opDraw,30000);
 
 /* нижняя панель */
 function navSync(){ const n=cart.reduce((a,c)=>a+c.qty,0), b=$("#nCartN"); b.textContent=n; b.classList.toggle("on",n>0); $("#nAccT").textContent=USER?"Кабинет":"Войти"; $("#nFav").classList.toggle("on",cat==="Избранное"); $("#nHome").classList.toggle("on",cat!=="Избранное"); }
-$("#nHome").onclick=()=>{ cat="Все"; document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x.dataset.c==="Все")); render(); navSync(); scrollTo({top:0,behavior:"smooth"}); };
+$("#nHome").onclick=()=>{ setCat("Все"); scrollTo({top:0,behavior:"smooth"}); };
 $("#nMix").onclick=()=>mixOpen();
-$("#nFav").onclick=()=>{ cat="Избранное"; document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x.dataset.c==="Избранное")); render(); navSync(); const g=$("#chips"); g&&g.scrollIntoView({behavior:"smooth",block:"start"}); };
+$("#nFav").onclick=()=>{ setCat("Избранное"); const g=$("#chips"); g&&g.scrollIntoView({behavior:"smooth",block:"start"}); };
 $("#nCart").onclick=()=>$("#drawer").classList.add("show");
 $("#nAcc").onclick=()=>$("#acc").click();
 setInterval(navSync,700);
@@ -581,6 +623,7 @@ setInterval(navSync,700);
 /* отслеживание заказа и «сообщить о поступлении» */
 const TSTEPS=[["new","Ждёт оплаты"],["paid","Оплачен"],["confirmed","Собирается"],["delivered","Доставлен"]];
 window.trackBox=(code,phoneTail,res)=>{
+  pg("track",()=>trackBox(code,phoneTail,res));
   const me=USER||jget("me",{}), ph=phoneTail||String(me.phone||"").replace(/\D/g,"").slice(-4);
   $("#coBox").innerHTML=`<h2>Статус заказа</h2><form class="f" id="tf"><label>Номер заказа<input name="code" inputmode="numeric" required value="${esc(code||"")}" placeholder="5 цифр"></label><label>Последние 4 цифры телефона<input name="phone" inputmode="numeric" maxlength="4" required value="${esc(ph)}"></label><div class="err" id="te"></div>
    <div style="display:flex;gap:10px"><button class="btn" type="submit">Показать</button><button type="button" class="btn ghost" onclick="closeCo()">Закрыть</button></div></form><div id="tr">${res||""}</div>`;
@@ -593,7 +636,7 @@ window.trackBox=(code,phoneTail,res)=>{
     }catch(x){ $("#te").textContent=x.message; $("#tr").innerHTML=""; } };
   if(code&&ph.length===4) $("#tf").requestSubmit();
 };
-window.notifyBox=(id,i)=>{ const p=find(id), o=p.o[i]; if(!o) return; const me=USER||jget("me",{});
+window.notifyBox=(id,i)=>{ const p=find(id), o=p.o[i]; if(!o) return; pg("n:"+id+i,()=>notifyBox(id,i)); const me=USER||jget("me",{});
   $("#coBox").innerHTML=`<h2>Сообщить о поступлении</h2><p style="color:var(--mu)">${esc(p.n)}, ${esc(o.l)} — сейчас нет в наличии. Оставьте номер, мы напишем в WhatsApp, когда товар появится.</p>
    <form class="f" id="nf"><label>Имя<input name="name" value="${esc(me.name||"")}"></label><label>Телефон<input name="phone" type="tel" required placeholder="+7 ___ ___ __ __" value="${esc(me.phone||"")}"></label><div class="err" id="ne2"></div>
    <div style="display:flex;gap:10px"><button class="btn" type="submit">Сообщить мне</button><button type="button" class="btn ghost" onclick="closeCo()">Отмена</button></div></form>`;
@@ -607,7 +650,7 @@ $("#lang").textContent=LANG==="kk"?"РУС":"ҚАЗ";
 $("#lang").onclick=()=>{ ls.set("lang",LANG==="kk"?"ru":"kk"); location.reload(); };
 if(LANG==="kk"){
   document.documentElement.lang="kk";
-  const KK={"Войти":"Кіру","Кабинет":"Кабинет","Корзина":"Себет","Магазин":"Дүкен","Избранное":"Таңдаулы","Все":"Барлығы","Хиты":"Хиттер","🔥 Хиты":"🔥 Хиттер","♥ Избранное":"♥ Таңдаулы","Табак":"Темекі","Уголь":"Көмір","Аксессуары":"Аксессуарлар","Аренда":"Жалға беру","Аренда кальяна":"Кальян жалға беру","Все бренды":"Барлық брендтер","Крепость":"Беріктігі","Лёгкий":"Жеңіл","Средний":"Орташа","Крепкий":"Күшті","лёгкий":"жеңіл","средний":"орташа","крепкий":"күшті","Загрузка…":"Жүктелуде…","Всё для кальяна":"Кальянға қажеттінің бәрі",
+  const KK={"Время работы":"Жұмыс уақыты","Макатаева 121":"Мақатаев 121","Вс–Чт":"Жс–Бс","Пт–Сб":"Жм–Сб","Как добраться":"Қалай жетуге болады","Закрыто, откроемся в 16:00":"Жабық, 16:00-де ашыламыз","Открыто до 02:00":"02:00-ге дейін ашық","Открыто до 04:00":"04:00-ге дейін ашық","Войти":"Кіру","Кабинет":"Кабинет","Корзина":"Себет","Магазин":"Дүкен","Избранное":"Таңдаулы","Все":"Барлығы","Хиты":"Хиттер","🔥 Хиты":"🔥 Хиттер","♥ Избранное":"♥ Таңдаулы","Табак":"Темекі","Уголь":"Көмір","Аксессуары":"Аксессуарлар","Аренда":"Жалға беру","Аренда кальяна":"Кальян жалға беру","Все бренды":"Барлық брендтер","Крепость":"Беріктігі","Лёгкий":"Жеңіл","Средний":"Орташа","Крепкий":"Күшті","лёгкий":"жеңіл","средний":"орташа","крепкий":"күшті","Загрузка…":"Жүктелуде…","Всё для кальяна":"Кальянға қажеттінің бәрі",
   "Табаки, угли и аксессуары. Выберите фасовку — оформите заказ за минуту.":"Темекі, көмір және аксессуарлар. Қаптамасын таңдаңыз — тапсырысты бір минутта рәсімдеңіз.","Поиск по названию или бренду":"Атауы немесе бренд бойынша іздеу","Ничего не найдено":"Ештеңе табылмады","В корзину":"Себетке","Добавлено в корзину ✓":"Себетке қосылды ✓","Ваш заказ":"Сіздің тапсырысыңыз","Закрыть":"Жабу","Корзина пуста":"Себет бос","Товары":"Тауарлар","Итого":"Барлығы","Доставка":"Жеткізу","бесплатно":"тегін","Оформить и оплатить":"Рәсімдеу және төлеу","Применить":"Қолдану","Купон на скидку":"Жеңілдік купоны","убрать":"алып тастау",
   "Оформление заказа":"Тапсырысты рәсімдеу","Имя":"Аты","Телефон":"Телефон","Способ получения":"Алу тәсілі","Самовывоз":"Өзі алып кету","Адрес":"Мекенжай","Район доставки":"Жеткізу ауданы","Выберите район":"Ауданды таңдаңыз","Когда нужно":"Қашан керек","Как можно скорее":"Мүмкіндігінше тез","Оформить заказ":"Тапсырыс беру","Назад":"Артқа","Мне исполнилось 18 лет":"Маған 18 жас толды","Заказ принят":"Тапсырыс қабылданды","Номер заказа":"Тапсырыс нөмірі","Оплатить через Kaspi":"Kaspi арқылы төлеу","Отправить чек в WhatsApp":"Чекті WhatsApp-қа жіберу","Скопировать заказ":"Тапсырысты көшіру","Отследить заказ":"Тапсырысты бақылау","Готово":"Дайын",
   "Вход в кабинет":"Кабинетке кіру","Регистрация":"Тіркелу","Вход":"Кіру","Логин":"Логин","Пароль":"Құпиясөз","Создать кабинет":"Кабинет ашу","Отмена":"Бас тарту","Личный кабинет":"Жеке кабинет","Выйти":"Шығу","Сохранить":"Сақтау","Мои заказы":"Менің тапсырыстарым","Заказов пока нет":"Тапсырыстар әлі жоқ","Повторить заказ":"Тапсырысты қайталау","Статус заказа":"Тапсырыс күйі","Показать":"Көрсету","📦 Узнать статус заказа":"📦 Тапсырыс күйін білу","Ждёт оплаты":"Төлем күтілуде","Оплачен":"Төленді","Собирается":"Жиналуда","Доставлен":"Жеткізілді","Отменён":"Бас тартылды","Подтверждён":"Расталды","Установить":"Орнату","Установить приложение ONE":"ONE қосымшасын орнату",
