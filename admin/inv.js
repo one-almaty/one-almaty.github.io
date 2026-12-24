@@ -46,7 +46,7 @@ const InvRead=(()=>{
     }finally{ URL.revokeObjectURL(u); } }
   async function read(blob,cat,say){
     say("Загружаю модуль чтения…"); await load(); const c=await canvas(blob);
-    const w=await Tesseract.createWorker(["rus","eng"],1,{logger:m=>{ if(m.status==="recognizing text") say("Читаю накладную: "+Math.round(m.progress*100)+"%"); else say("Готовлю чтение…"); }});
+    const w=await Tesseract.createWorker(["rus","eng"],1,{logger:m=>{ if(m.status==="recognizing text") say("Читаю накладную: "+Math.round(m.progress*100)+"%"); else say(/traineddata/.test(m.status)&&m.progress<1?"Первый раз скачиваю словари, около 6 МБ. При медленном интернете это несколько минут, не закрывайте страницу. Потом будет быстро.":"Готовлю чтение…"); }});
     try{ await w.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1"}); const r=await w.recognize(c); return parse(r.data.text,cat); }finally{ w.terminate(); }
   }
   return {parse,read,money};
