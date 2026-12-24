@@ -120,7 +120,10 @@ summary .n{flex:1}
 .posg button b{display:block;font-size:14px}.posg button small{color:var(--mu)}
 .posg button.no{opacity:.4}
 .cart2{max-height:62vh;overflow:auto;background:var(--card);border:1px solid var(--ac);border-radius:12px;padding:12px;margin-top:12px;box-shadow:0 -6px 20px rgba(0,0,0,.4)}
-a.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:10px;text-decoration:none}.two>*,.card{min-width:0}details.card{overflow-x:auto}#olist td.r{white-space:nowrap}@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}
+a.btn{display:inline-flex;align-items:center;justify-content:center;border-radius:10px;text-decoration:none}.kb #mnav,.kb #pbar,.kb #phint{display:none!important}.kb body.mgr #view{padding-bottom:20px}#pbar{flex-wrap:wrap;border-radius:26px}#pbar .pl{flex:3 0 auto;white-space:nowrap}#pbar .pr{flex:1 0 auto;white-space:nowrap;justify-content:center;min-height:52px}
+@media(max-width:700px){main input:not([type=checkbox]):not([type=radio]),main select,main textarea,#swp input,#swp select,#swp textarea,#pcart input{font-size:16px}}
+@media(max-width:340px){#pbar .pl{padding:13px 10px;gap:8px}#pbar .pr{padding:0 10px!important;font-size:15px}}
+.two>*,.card{min-width:0}details.card{overflow-x:auto}#olist td.r{white-space:nowrap}@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}
  .btn.sm,.ftg,.tab,.locsw button,main select,main input:not([type=checkbox]):not([type=radio]){min-height:42px}.btn.sm{min-width:42px}.locsw button{padding:6px 10px!important;font-size:14px!important}.ftg{padding:8px 14px;font-size:14px}
  #shopb,#tfb,#out{padding:9px 10px!important}.sg input{width:100%}}
 .bars.many{gap:2px}.bars.many .b{min-width:0}.bars.many .b span{border-radius:3px 3px 0 0}.lbl.many{gap:2px}.lbl.many span{min-width:0;overflow:visible;white-space:nowrap}
@@ -151,6 +154,9 @@ body.mgr #view{padding-bottom:160px}body.mgr #tabs,body.mgr #ordbar,body.mgr #sh
   <main id="view"></main>
   <nav id="mnav" hidden></nav>
 </div>
+<script>/* клавиатура открыта: прячем нижние полосы, чтобы не закрывали поля */
+(function(){var mx={},f=function(){var v=window.visualViewport,h=Math.min(innerHeight,v?v.height*(v.scale||1):innerHeight),k=screen.width>screen.height&&innerWidth>innerHeight?"l":"p";k+=innerWidth;mx[k]=Math.max(mx[k]||0,h);var a=document.activeElement,t=a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button|submit|file|range|color)$/.test(a.type);var on=!!t&&h<mx[k]-130,was=document.documentElement.classList.contains("kb");document.documentElement.classList.toggle("kb",on);if(on&&!was&&/^(pqs|sqi|oqi|uqi|pqi|q)$/.test(a.id))setTimeout(function(){var hd=document.querySelector("header"),y=a.getBoundingClientRect().top-(hd?Math.max(0,hd.getBoundingClientRect().bottom):0)-10;if(y>0)window.scrollBy(0,y)},80)};
+addEventListener("resize",f);if(window.visualViewport)visualViewport.addEventListener("resize",f);document.addEventListener("focusin",f);document.addEventListener("focusout",function(){setTimeout(f,60)});f()})();</script>
 <script src="/find.js" onerror="window.Find={match:function(q,t){return String(t).toLowerCase().indexOf(String(q).trim().toLowerCase())>-1?2:0},pick:function(q,l,f){return l.filter(function(x){return Find.match(q,f(x))})}}"></script>
 <script>
 const $ = s => document.querySelector(s);
@@ -177,7 +183,7 @@ window.addEventListener("popstate",()=>{ if(nvW){ clearTimeout(nvW); nvW=0; nvSy
 new MutationObserver(nvUp).observe(document.body,{childList:true});
 let posOpen=false, tab="orders", days=7, ME=null, lastNew=-1;
 async function poll(){ try{ const r=await api("/admin/api/pending"); const bt=document.querySelector('.tab[data-t="orders"]'); if(bt) bt.innerHTML="Заказы"+(r.new?` <span class="pill new">${r.new}</span>`:""); const mt=document.querySelector('.tab[data-t="msg"]'); if(mt) mt.innerHTML="Чат"+(r.notices?` <span class="pill new">${r.notices}</span>`:""); const st=document.querySelector('.tab[data-t="stock"]'); if(st) st.innerHTML="Склад"+(r.notify?` <span class="pill new">${r.notify}</span>`:""); const sf=document.querySelector('.tab[data-t="shifts"]'); if(sf) sf.innerHTML="Смены"+(r.bad?` <span class="pill cancelled">${r.bad}</span>`:""); const rv=document.querySelector('.tab[data-t="rev"]'); if(rv) rv.innerHTML="Отзывы"+(r.reviews?` <span class="pill new">${r.reviews}</span>`:""); document.title=(r.new?"("+r.new+") ":"")+"ONE — админка";
-  if(lastNew>=0 && r.new>lastNew){ try{ navigator.vibrate&&navigator.vibrate([200,100,200]); const c=new (window.AudioContext||window.webkitAudioContext)(), o=c.createOscillator(), g=c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value=880; g.gain.value=.15; o.start(); o.stop(c.currentTime+.25); }catch(e){} if(tab==="orders") orders(); }
+  if(lastNew>=0 && r.new>lastNew){ try{ navigator.vibrate&&navigator.vibrate([200,100,200]); const c=new (window.AudioContext||window.webkitAudioContext)(), o=c.createOscillator(), g=c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value=880; g.gain.value=.15; o.start(); o.stop(c.currentTime+.25); }catch(e){} if(tab==="orders"&&$("#olist")) ordRe(); }
   lastNew=r.new; }catch(e){} }
 { const _p=poll; poll=async function(){ await _p(); badges(); ordCol(); }; }
 function ordCol(){ if(lastNew<0) return; document.querySelectorAll(".ord").forEach(b=>{ b.classList.toggle("hot",lastNew>0); b.classList.toggle("ok",!lastNew); }); }
@@ -419,6 +425,7 @@ const waMsg=o=>({new:`Здравствуйте! Заказ №${o.code} ждёт
 const NEXT={new:[["paid","✓ Оплачено","btn"],["cancelled","Отменить","btn ghost"]],paid:[["confirmed","✓ Собрано","btn"],["cancelled","Отменить","btn ghost"]],confirmed:[["delivered","Доставлен ✓","btn"],["cancelled","Отменить","btn ghost"]],delivered:[],cancelled:[["new","Вернуть","btn ghost"]]};
 let _orders=[];
 let oq="";
+async function ordRe(){ const y=scrollY; try{ _orders=await api("/admin/api/orders"); if(tab==="orders"&&$("#olist")){ drawOrders(); window.scrollTo(0,y); } }catch(e){} }
 async function orders(){
   _orders = await api("/admin/api/orders");
   $("#view").innerHTML=`<input id="oqi" placeholder="🔍 Поиск: номер, имя или телефон" value="${esc(oq)}" style="width:100%;margin-bottom:8px"><div class="row" id="osrc" style="gap:8px;margin-bottom:8px;flex-wrap:nowrap"></div><div class="ofl" id="ofl"></div><div id="olist"></div>`;
@@ -529,13 +536,13 @@ window.posSell=async(pay,ev)=>{ if(ev) ev.stopPropagation(); if(posSell.busy||!p
   posSell.busy=1; posKeepClr(getLoc()); document.querySelectorAll("#pcart button").forEach(b=>b.disabled=true);
   const k=Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>"abcdefghijkmnpqrstuvwxyz23456789"[x&31]).join(""), b={items:posCart.map(c=>({...c})),pay,split:pay==="Смешанная"?{cash:sp.c,kaspi:sp.k,card:sp.d}:undefined,discount:posKeep.dis,note:(String(posKeep.note||"").slice(0,160)+" #k"+k).trim()};
   const fin=()=>{ rows.forEach(r=>{ const fk=[r.c.id,r.c.i,getLoc(),r.c.fl||""].join("\t"); if(fvQ&&fvQ[fk]!=null) fvQ[fk]-=r.c.qty; if(r.o.stock!=null){ r.o.stock=Math.max(0,r.o.stock-r.c.qty); r.o.s=r.o.stock>0?1:0; } }); posCart=[]; posPay=""; posKeep={dis:"",note:"",recv:""}; posOpen=false; posQ=""; if($("#pqs")) $("#pqs").value=""; posGrid(); posDraw(); window.scrollTo(0,0); };
-  try{ const r=await saleSend(b); posLast={id:r.id}; fin(); posSay("✓ "+fmt(r.total)+" · "+pay+" · №"+r.code); if(SH&&!SH.blind){ posMsg="✓ "+fmt(r.total)+" · "+pay+" · №"+r.code; const n=posCart.length; setTimeout(()=>{ if(tab==="pos"&&!posCart.length) pos().catch(()=>{}); },1500); } }
+  try{ const r=await saleSend(b); posLast={id:r.id}; fin(); posSay("✓ "+fmt(r.total)+" · "+pay+" · №"+r.code); if(SH&&!SH.blind){ const mg="✓ "+fmt(r.total)+" · "+pay+" · №"+r.code; setTimeout(()=>{ const a=document.activeElement; if(tab==="pos"&&!posCart.length&&!posQ&&$("#shform")&&!$("#shform").innerHTML&&!(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName))){ posMsg=mg; pos().catch(()=>{}); } },1500); } }
   catch(e){ if(e instanceof TypeError){ const t=rows.map(r=>r.p.name+" "+r.o.l+" ×"+r.c.qty).join(", ")+" · "+pay; b.note=("[без связи "+new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})+"] "+b.note).trim();
       if(pqSet([...pqGet(),{k,b,t,sum,loc:getLoc(),ts:Date.now(),last:Date.now()}])){ posLast=null; fin(); posSay("⏳ "+fmt(sum)+" · "+pay+": нет связи, продажа сохранена и уйдёт сама",1); pqDraw(); } else alert("Не удалось сохранить продажу. Запишите её на бумаге."); }
     else { posDraw(); const m=$("#perr"); if(m) m.textContent=e.message; posSay(e.message,1); } }
   posSell.busy=0; posSave(); document.querySelectorAll("#pcart button").forEach(b=>b.disabled=false); };
 /* нижняя полоса: первое нажатие спрашивает, второе записывает */
-window.posAsk=(pay,ev,b)=>{ ev.stopPropagation(); if(b.classList.contains("ask")) return posSell(pay,ev); document.querySelectorAll("#pbar .ask").forEach(x=>{ x.classList.remove("ask"); x.textContent=x.dataset.t; }); b.dataset.t=b.textContent; b.classList.add("ask"); b.textContent=pay==="Kaspi"?"Kaspi ✓?":"Нал ✓?"; { let h=$("#phint"); if(!h){ h=document.createElement("div"); h.id="phint"; h.textContent="Нажмите ещё раз, чтобы записать продажу"; $("#pcart").appendChild(h); } } setTimeout(()=>{ if(b.isConnected&&b.classList.contains("ask")&&!posSell.busy){ if($("#phint")) $("#phint").remove(); b.classList.remove("ask"); b.textContent=b.dataset.t; } },4000); };
+window.posAsk=(pay,ev,b)=>{ ev.stopPropagation(); if(b.classList.contains("ask")) return posSell(pay,ev); document.querySelectorAll("#pbar .ask").forEach(x=>{ x.classList.remove("ask"); x.textContent=x.dataset.t; }); b.dataset.t=b.textContent; b.classList.add("ask"); b.textContent=pay==="Kaspi"?"Kaspi ✓?":"Нал ✓?"; { let h=$("#phint"); if(!h){ h=document.createElement("div"); h.id="phint"; h.textContent="Нажмите ещё раз, чтобы записать продажу"; $("#pcart").appendChild(h); h.style.bottom=(innerHeight-$("#pbar").getBoundingClientRect().top+8)+"px"; } } setTimeout(()=>{ if(b.isConnected&&b.classList.contains("ask")&&!posSell.busy){ if($("#phint")) $("#phint").remove(); b.classList.remove("ask"); b.textContent=b.dataset.t; } },4000); };
 window.posPaySet=x=>{ posKeep.dis=$("#pdis")?$("#pdis").value:""; posKeep.note=$("#pnote")?$("#pnote").value:""; posPay=x; posDraw(); };
 window.posAdd=(id,i,fl)=>{ fl=fl||""; const c=posCart.find(x=>x.id===id&&x.i===i&&(x.fl||"")===fl); c?c.qty++:posCart.push({id,i,qty:1,...(fl?{fl}:{})}); posDraw(); };
 /* табак всегда спрашивает вкус, если у фасовки они заведены; рядом остаток вкуса */
@@ -653,9 +660,10 @@ async function stock(){
    <div class="kpi"><small>Заканчиваются</small><b style="color:#f3c777">${s.low}</b></div>
    <div class="kpi"><small>Не продаются ${sdays} дн.</small><b style="color:#9fb4c7">${s.dead}</b></div>
   </div>
-  <div class="row" style="margin-bottom:10px"><input id="sqi" placeholder="Поиск" value="${esc(sq)}">
-   ${[7,30,90].map(d=>`<button class="btn ${d===sdays?"":"ghost"} sm" onclick="sdays=${d};go('stock')">${d} дн.</button>`).join("")}
-   ${[["all","Все"],["out","Нет"],["low","Заканчивается"],["dead","Не продаётся"]].map(([k,v])=>`<button class="btn ${k===sflt?"":"ghost"} sm" data-sf="${k}" onclick="sflt='${k}';drawStock()">${v}</button>`).join("")}</div>
+  <input id="sqi" placeholder="🔍 Товар или вкус" value="${esc(sq)}" style="width:100%;margin-bottom:8px">
+  <div class="row" style="margin-bottom:8px">${[["all","Все"],["out","Нет"],["low","Заканчивается"],["dead","Не продаётся"]].map(([k,v])=>`<button class="btn ${k===sflt?"":"ghost"} sm" data-sf="${k}" onclick="sflt='${k}';drawStock()">${v}</button>`).join("")}</div>
+  <div class="row" style="margin-bottom:10px"><span class="muted">Продажи за</span><select onchange="sdays=+this.value;go('stock')">${[7,30,90].map(d=>`<option value="${d}"${d===sdays?" selected":""}>${d} дней</option>`).join("")}</select></div>
+  ${getLoc()==="all"?'<div class="card" style="border-color:#8a5a1c">Здесь остатки обеих точек вместе. Чтобы изменить остаток, выберите вверху «Макат» или «Байз».</div>':""}
   <div class="card" id="sgrid"></div>
   <p class="muted" style="font-size:13px">«Проходимость» = сколько продано за период, в день и на сколько дней хватит остатка. Пустое поле остатка = учёт не ведётся (товар всегда «в наличии»); введите число, и остаток будет списываться с каждым заказом и возвращаться при отмене.</p>
   <div class="card"><h3>Последние движения</h3><div id="slog" class="muted">…</div></div>`;
@@ -673,6 +681,7 @@ function drawStock(){
     <span>${x.sold} <span class="muted">(${x.perDay}/дн)</span></span>
     <span>${x.stock==null?"—":x.daysLeft==null?(x.stock>0?"∞":"0"):x.daysLeft+" дн."}</span>
     <span><span class="fl ${x.flag}">${FL[x.flag]}</span> ${x.stock==null?`<label class="muted" style="font-size:12px"><input type="checkbox" ${x.in_stock?"checked":""} onchange="stFlag('${x.pid}',${x.idx},this.checked)"> в наличии</label>`:`<button class="btn ghost sm" onclick="stTr('${x.pid}',${x.idx})" title="Перенести на другую точку">⇄</button> <button class="btn ghost sm" onclick="stOff('${x.pid}',${x.idx})" title="Перестать вести учёт">×</button>`}</span></div>${fsHas(x)&&fsO.has(fsK(x))?fsBox(x):""}`).join("")||'<span class="muted">Ничего не найдено</span>';
+  if(getLoc()==="all") $("#sgrid").querySelectorAll("input,button:not(.fst)").forEach(e=>e.disabled=true);
 }
 /* склад по вкусам: нажали на табак — снизу остаток каждого вкуса */
 const fsO=new Set(), fsK=x=>x.pid+"\t"+x.idx, fsL=x=>fvO[fsK(x)]||[], fsHas=x=>!!fvQ&&(fvC[x.pid]==="Табак"||fsL(x).length>0);
