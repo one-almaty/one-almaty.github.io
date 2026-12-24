@@ -334,7 +334,7 @@ const PG={cats:[],co:[]};                       /* пройденные разд
 const pg=(k,fn)=>{ const t=PG.co[PG.co.length-1]; if(t&&t.k===k) t.fn=fn; else if(PG.co.length>1&&PG.co[PG.co.length-2].k===k) PG.co.pop(); else PG.co.push({k,fn}); navUp(); };
 const pgOnly=(k,fn)=>{ PG.co=[{k,fn}]; navUp(); };
 function navLayers(){ const on=i=>$("#"+i)&&$("#"+i).classList.contains("show")?1:0; if(!on("co")) PG.co=[];
-  return [[$("#flp")?1:0,()=>flClose()],[$("#mixp")?1:0,()=>$("#mixp").remove()],
+  return [[$("#askb")?1:0,()=>$("#askb").remove()],[$("#flp")?1:0,()=>flClose()],[$("#mixp")?1:0,()=>$("#mixp").remove()],
     [on("co")?Math.max(1,PG.co.length):0,()=>{ if(PG.co.length>1){ PG.co.pop(); PG.co[PG.co.length-1].fn(); $("#co").scrollTop=0; $("#coBox").scrollTop=0; } else closeCo(); }],
     [on("drawer"),()=>$("#drawer").classList.remove("show")],[PG.cats.length,()=>setCat(PG.cats.pop(),true)]]; }
 const navN=()=>navLayers().reduce((a,x)=>a+x[0],0), navD=()=>(history.state&&history.state.ov)||0;
@@ -397,7 +397,7 @@ function render(){ try{ render0(); }catch(e){ console.error(e); $("#grid").inner
 function render0(){
   const qv=$("#q").value.trim().toLowerCase(), br=$("#brand").value, stv=$("#strength").value;
   const lv=t=>qv?Find.match(qv,t):2, base=CAT.filter(p=>(cat==="Все"||(cat==="Хиты"?p.hit:cat==="Избранное"?favs.includes(p.id):p.c===cat))&&(!br||p.b===br)&&(!stv||p.st===stv)), cards=[];
-  for(const p of base){ const hay=p.n+" "+p.b+" "+p.c;
+  for(const p of base){ const hay=p.n+" "+p.b+" "+p.c+" "+p.o.map(o=>o.l).join(" ");
     if(!p.o.some(o=>o.fl&&o.fl.length)||(!br&&!tag&&!qv)){ if((!tag||(p.tg||[]).includes(tag))&&lv(hay+" "+(p.tg||[]).join(" "))) cards.push({p,v:lv(hay+" "+(p.tg||[]).join(" "))}); continue; }
     const map=new Map(); p.o.forEach((o,i)=>(o.fl||[]).forEach((f,j)=>{ const e=map.get(f)||{f,t:new Set(),os:[]}; ((o.fg||[])[j]||[]).forEach(t=>e.t.add(t)); e.os.push(i); map.set(f,e); }));
     for(const e of map.values()){ const t=[...e.t]; if((!tag||t.includes(tag))&&lv(hay+" "+e.f)) cards.push({p,f:e.f,os:e.os,t,v:lv(hay+" "+e.f)}); }

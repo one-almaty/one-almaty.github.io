@@ -6,7 +6,8 @@ const Find=(()=>{
   /* костяк слова: согласные по звучанию */
   const bone=w=>w.replace(/ph/g,"f").replace(/ck/g,"k").replace(/c(?=[eiy])/g,"s").replace(/c(?!h)/g,"k").replace(/w/g,"v").replace(/x/g,"ks").replace(/z/g,"s").replace(/([aeiouy])h$/,"$1").replace(/[aeiouy]/g,"").replace(/(.)\1+/g,"$1");
   const head=w=>{ const c=bone(w.slice(0,2)+"a")[0]; return /^[aeiouy]/.test(w)?"*":c; };
-  const near=(q,w)=>{ if(w.startsWith(q)) return true; if(/\d/.test(q)||/\d/.test(w)) return false; if(head(q)!==head(w)) return false;
+  const norm=w=>w.replace(/ph/g,"f").replace(/ck/g,"k").replace(/c(?=[eiy])/g,"s").replace(/c(?!h)/g,"k").replace(/w/g,"v").replace(/y/g,"i").replace(/(.)\1+/g,"$1");
+  const near=(q,w)=>{ if(w.startsWith(q)||(q.length>=3&&!/\d/.test(q)&&norm(w).startsWith(norm(q)))) return true; if(/\d/.test(q)||/\d/.test(w)) return false; if(head(q)!==head(w)) return false;
     const a=bone(q), b=bone(w); if(!a||!b) return false; if(a.length===1) return q.length<=3&&w.length<=3&&a===b; return q.length>=3&&(a===b||(q.length>=4&&a.length>=3&&b.startsWith(a))); };
   const memo=new Map(), get=t=>{ let r=memo.get(t); if(!r){ const w=words(t); r={s:" "+w.join(" "),w,j:w.join("")}; memo.set(t,r); } return r; };
   /* 2 — слова совпали, 1 — похоже по звучанию, 0 — нет */
