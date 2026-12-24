@@ -18,10 +18,10 @@ document.addEventListener("click",function(e){var a=e.target.closest&&e.target.c
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ONE — табачный магазин</title>
 <meta name="theme-color" content="#120e0d">
-<meta name="description" content="ONE — табаки для кальяна, угли и аксессуары. Заказ за минуту, доставка по городу, оплата через Kaspi.">
+<meta name="description" content="ONE — табаки для кальяна, угли и аксессуары. Заказ за минуту, самовывоз с Макатаева 121 или ваш курьер, оплата через Kaspi.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="ONE — табачный магазин">
-<meta property="og:description" content="Табаки, угли и аксессуары для кальяна. Заказ за минуту, доставка по городу.">
+<meta property="og:description" content="Табаки, угли и аксессуары для кальяна. Заказ за минуту, самовывоз с Макатаева 121 или ваш курьер.">
 <meta property="og:image" content="https://one-almaty.github.io/share.jpg">
 <meta property="og:url" content="https://one-almaty.github.io/">
 <meta name="twitter:card" content="summary_large_image">
@@ -413,6 +413,7 @@ function render0(){
   }
   if(qv&&cards.some(c=>c.v===2)){ const e=cards.filter(c=>c.v===2); cards.length=0; cards.push(...e); }
   if(qv&&!cards.length) base.filter(p=>Find.match(qv,p.d||"")===2).forEach(p=>cards.push({p}));
+  /* закончившееся в конец */ { const no=c=>(c.f==null?c.p.o.some(o=>o.s):c.os.some(i=>c.p.o[i].s))?0:1; cards.sort((a,b)=>no(a)-no(b)); }
   cards.forEach((c,k)=>c.k=k); window.CARDS=cards; lastCount=cards.length;
   $("#grid").innerHTML=cards.length?cards.map(c=>{ const p=c.p, bd=(p.bd||p.hit)?`<span class="badge">${esc((p.bd||"Хит").toUpperCase())}</span>`:"", fv=`<button class="fav${favs.includes(p.id)?" on":""}" onclick="fav('${p.id}',this)" aria-label="В избранное">♥</button>`, head=`<div><h3 onclick="openP('${p.id}')">${esc(p.n)}</h3><div class="br">${esc(p.b)||"&nbsp;"}${p.st?` · <span class="st ${p.st}">${ST_L[p.st]}</span>`:""}${p.rn?` · <span class="stars">★ ${p.rt}</span>`:""}</div>`;
     if(c.f==null){ const k=firstIn(p), all=!p.o.some(o=>o.s); return `
