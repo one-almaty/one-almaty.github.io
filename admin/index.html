@@ -6,6 +6,7 @@
 try{ const nt=(performance.getEntriesByType("navigation")[0]||{}).type;
   if((/; wv\)/.test(navigator.userAgent)||matchMedia("(display-mode: standalone)").matches)&&!sessionStorage.getItem("app_in")){ sessionStorage.setItem("app_in","1"); if(nt!=="back_forward"&&nt!=="reload"){ document.documentElement.style.visibility="hidden"; location.replace("/"); } } }catch(e){}
 </script>
+<script src="/admin/inv.js"></script>
 <script>
 (function(){var B="https://tdumhwpmfqvslfgzjbni.supabase.co/functions/v1/one",H="x-session",f=window.fetch.bind(window);
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
@@ -297,20 +298,63 @@ function xaDraw(){
 }
 
 /* ---- накладные по фото ---- */
-const INV_ST={new:"⏳ Ждёт разбора",ready:"✅ Разобрана — проверьте и внесите",done:"Внесена",rejected:"Отклонена"};
+const INV_ST={new:"⏳ Не внесена",ready:"⏳ Не внесена",done:"✅ Внесена",rejected:"Отклонена"};
+let INVR=[], IE=null;
 async function inv(){
-  const rows=await api("/admin/api/invoices"), LNm={mak:"Макатаева",baz:"Байзакова"};
-  $("#view").innerHTML=`<div class="card"><h3>Накладные</h3><p class="muted" style="font-size:13px">Сфотографируйте накладную и загрузите. Claude прочитает её, подготовит расход и приход на склад — вам останется проверить и нажать «Внести».</p>
-  <input type="file" id="invf" accept="image/*" hidden><button class="btn" onclick="$('#invf').click()">📷 Загрузить фото накладной</button></div>
-  ${rows.map(r=>{ const P=r.parsed; return `<div class="card"><div class="row" style="gap:8px"><b>№${r.id}</b><span class="muted">${LNm[r.loc]||r.loc} · ${esc(r.who||"")} · ${new Date(+r.ts).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</span><span style="flex:1"></span><span>${INV_ST[r.status]||r.status}</span></div>
+  const rows=INVR=await api("/admin/api/invoices"), LNm={mak:"Макатаева",baz:"Байзакова"};
+  $("#view").innerHTML=`<div class="card"><h3>Приход по накладной</h3><p class="muted" style="font-size:14px">Сфотографируйте накладную ровно и при хорошем свете. Приложение прочитает товары и количество, вы проверите и внесёте на склад. Печатные накладные читаются лучше, рукописные придётся заполнить самому.</p>
+  <input type="file" id="invf" accept="image/*" hidden><button class="btn big2" style="width:100%" onclick="$('#invf').click()">📷 Сфотографировать накладную</button><div id="invm" style="margin-top:8px"></div></div>
+  ${rows.map(r=>{ const P=r.parsed, op=r.status==="new"||r.status==="ready"; return `<div class="card"><div class="row" style="gap:8px"><b>№${r.id}</b><span class="muted">${LNm[r.loc]||r.loc} · ${esc(r.who||"")} · ${new Date(+r.ts).toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}</span><span style="flex:1"></span><span>${INV_ST[r.status]||r.status}</span></div>
   <a href="${esc(r.file)}" target="_blank"><img src="${esc(r.file)}" style="max-width:100%;max-height:180px;border-radius:8px;margin-top:8px"></a>
-  ${P?`<div style="margin-top:8px">${P.supplier?`<div class="muted">${esc(P.supplier)}</div>`:""}<table>${(P.items||[]).map(x=>`<tr><td>${esc(x.name||"")}</td><td class="r"><b>+${+x.qty} шт</b></td><td class="r muted">${x.cost?fmt(x.cost):""}</td></tr>`).join("")}</table>
-  <div class="row" style="padding:6px 0"><span>Расход (${esc(P.src||"Наличные")})</span><b>${fmt(P.total||0)}</b></div>${(P.unmatched||[]).length?`<div style="color:#ffb74d;font-size:13px">Не нашёл в каталоге: ${P.unmatched.map(esc).join(", ")}</div>`:""}</div>`:""}
-  ${r.status==="ready"?`<div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" onclick="invDo(${r.id},'apply')">Внести на склад и в расходы</button><button class="btn ghost sm" onclick="invDo(${r.id},'reject')">Отклонить</button></div>`:""}
-  ${r.status==="new"?`<div class="row" style="gap:6px;margin-top:8px"><button class="btn ghost sm" onclick="invDo(${r.id},'reject')">Удалить</button></div>`:""}</div>`}).join("")||'<p class="muted">Накладных пока нет.</p>'}`;
-  $("#invf").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const im=new Image(); im.onload=async()=>{ const k=Math.min(1,1600/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=im.width*k; c.height=im.height*k; c.getContext("2d").drawImage(im,0,0,c.width,c.height); try{ await api("/admin/api/invoices","POST",{dataUrl:c.toDataURL("image/jpeg",.85)}); alert("Накладная загружена. Скажите Claude: «разбери накладные»."); go("inv"); }catch(er){ alert(er.message); } }; im.src=URL.createObjectURL(f); };
+  ${P?`<div style="margin-top:8px">${P.supplier?`<div class="muted">${esc(P.supplier)}</div>`:""}<table>${(P.items||[]).map(x=>`<tr><td>${esc(x.name||"")}</td><td class="r"><b>+${+x.qty} шт</b></td></tr>`).join("")}</table>
+  ${P.total?`<div class="row" style="padding:6px 0"><span>Расход (${esc(P.src||"Наличные")})</span><b>${fmt(P.total)}</b></div>`:""}</div>`:""}
+  ${op?`<div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" onclick="invRead(${r.id})">Прочитать фото</button><button class="btn ghost sm" onclick="invEdit(${r.id},null)">Заполнить вручную</button><button class="btn ghost sm" onclick="invRej(${r.id})">Удалить</button></div>`:""}</div>`}).join("")||'<p class="muted">Накладных пока нет.</p>'}`;
+  $("#invf").onchange=e=>{ const f=e.target.files[0]; if(!f) return; if(getLoc()==="all"){ alert("Выберите вверху точку, куда пришёл товар: «Макат» или «Байз»."); e.target.value=""; return; }
+    const im=new Image(), say=m=>{ const x=$("#invm"); if(x) x.textContent=m; }; say("Отправляю фото…");
+    im.onerror=()=>say("Не удалось открыть фото. Попробуйте снять ещё раз.");
+    im.onload=async()=>{ const k=Math.min(1,1800/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=im.width*k; c.height=im.height*k; c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+      try{ const r=await api("/admin/api/invoices","POST",{dataUrl:c.toDataURL("image/jpeg",.85)}); await inv(); await invRead(r.id,f); }catch(er){ say(er instanceof TypeError?"Нет связи. Фото не отправлено.":er.message); } }; im.src=URL.createObjectURL(f); };
 }
-window.invDo=async(id,a)=>{ if(a==="apply"&&!confirm("Внести приход на склад и записать расход?")) return; try{ await api("/admin/api/invoices/"+id+"/"+a,"POST",{}); go("inv"); }catch(e){ alert(e.message); } };
+async function invCat(){ const [st]=await Promise.all([api("/admin/api/stock?days=30"),fvLoad()]); return st.rows.filter(x=>x.active&&fvC[x.pid]!=="Аренда").map(x=>({pid:x.pid,idx:x.idx,name:x.name,label:x.label,flavors:fsL(x).map(f=>f.n)})).sort((a,b)=>a.name.localeCompare(b.name,"ru")); }
+window.invRead=async(id,file)=>{ const r=INVR.find(x=>x.id==id), say=m=>{ const x=$("#invm"); if(x) x.textContent=m; }; if(!r) return; window.scrollTo(0,0);
+  try{ say("Загружаю список товаров…"); const cat=await invCat(); const b=file||await fetch(r.file).then(x=>{ if(!x.ok) throw new Error("Фото не открылось"); return x.blob(); });
+    const P=await InvRead.read(b,cat,say); say(""); if(tab!=="inv") return; invEdit(id,P,cat);
+  }catch(e){ say((e instanceof TypeError?"Нет связи.":e.message)+" Можно нажать «Прочитать фото» ещё раз или заполнить вручную."); } };
+window.invRej=async id=>{ if(!confirm("Удалить накладную №"+id+"?")) return; try{ await api("/admin/api/invoices/"+id+"/reject","POST",{}); go("inv"); }catch(e){ alert(e.message); } };
+window.invEdit=async(id,P,cat)=>{ const r=INVR.find(x=>x.id==id); if(!r) return; try{ cat=cat||await invCat(); }catch(e){ alert(e.message); return; }
+  IE={r,cat,read:!!P,rows:P?P.items:[{pid:"",idx:0,fl:"",qty:0,sum:0}],un:P?P.unmatched:[],total:P?P.total||P.items.reduce((a,x)=>a+x.sum,0):0,sup:P?P.supplier:"",src:""}; if(!IE.rows.length) IE.rows=[{pid:"",idx:0,fl:"",qty:0,sum:0}];
+  const old=$("#swp"); if(old) old.remove(); const d=document.createElement("div"); d.id="swp"; d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:flex-end;justify-content:center"; document.body.appendChild(d); ieDraw(); };
+const ieC=x=>IE.cat.find(c=>c.pid===x.pid&&c.idx==x.idx);
+function ieDraw(){ const d=$("#swp"), sc=d.firstChild?d.firstChild.scrollTop:0;
+  d.innerHTML=`<form style="background:var(--card);border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:620px;max-height:92vh;overflow:auto"><b style="font-size:18px">Накладная №${IE.r.id} · ${LN[IE.r.loc]||""}</b><div class="muted" style="margin:4px 0 10px">${IE.read?"Сверьте каждую строку с бумагой. Жёлтым отмечено то, в чём приложение не уверено.":"Выберите товар и впишите, сколько штук пришло."}</div>
+  ${IE.rows.map((x,n)=>{ const c=ieC(x), bad=!c||!(x.qty>0)||(IE.read&&x.raw&&!x.sure); return `<div style="border:1px solid ${bad?"#c98a2e":"var(--line)"};border-radius:12px;padding:10px;margin-bottom:8px">${x.raw?`<div class="muted" style="font-size:13px;margin-bottom:6px;overflow-wrap:anywhere">${esc(x.raw)}</div>`:""}
+   <select data-n="${n}" data-k="p" style="width:100%"><option value="">Выберите товар</option>${IE.cat.map((q,i)=>`<option value="${i}"${q===c?" selected":""}>${esc(q.name)} ${esc(q.label)}</option>`).join("")}</select>
+   ${c&&(c.flavors.length||fvC[c.pid]==="Табак")?`<select data-n="${n}" data-k="f" style="width:100%;margin-top:6px"><option value="">Вкус не указан</option>${(x.fl&&!c.flavors.includes(x.fl)?[x.fl,...c.flavors]:c.flavors).map(f=>`<option${f===x.fl?" selected":""}>${esc(f)}</option>`).join("")}<option value="__new">+ Новый вкус…</option></select>`:""}
+   <div class="row" style="margin-top:6px"><label class="row muted" style="flex:1">Штук <input data-n="${n}" data-k="q" type="number" inputmode="numeric" min="1" max="9999" value="${x.qty||""}" style="width:90px"></label><button type="button" class="btn ghost sm" data-del="${n}">Убрать</button></div></div>`; }).join("")}
+  <button type="button" class="btn ghost sm" id="iea">+ Добавить строку</button>
+  ${IE.un.length?`<div style="color:#ffb74d;font-size:14px;margin-top:10px">Не нашёл в товарах магазина:<br>${IE.un.map((u,i)=>`${esc(u.raw)} <button type="button" class="btn ghost sm" data-un="${i}">Выбрать товар</button>`).join("<br>")}</div>`:""}
+  <div style="display:grid;gap:8px;margin-top:12px"><input id="ies" placeholder="Поставщик" maxlength="60" value="${esc(IE.sup)}"><label class="muted">Сумма накладной, ₸ <input id="iet" type="number" inputmode="numeric" min="0" value="${IE.total||""}" style="width:100%"></label>
+  <label class="muted">Чем оплатили <select id="iep" style="width:100%"><option value="">Выберите</option>${[["Наличные","Наличными из кассы"],["Kaspi","Kaspi"],["none","Расход не записывать (оплатил владелец или в долг)"]].map(([v,t])=>`<option value="${v}"${v===IE.src?" selected":""}>${t}</option>`).join("")}</select></label></div>
+  <div id="iee" style="color:#ff8a7a;margin:8px 0"></div><div class="row"><button class="btn big2" type="submit" style="flex:1">Внести на склад: ${IE.rows.reduce((a,x)=>a+(+x.qty||0),0)} шт</button><button class="btn ghost" type="button" id="iex" style="padding:14px">Закрыть</button></div></form>`;
+  const F=d.firstChild; F.scrollTop=sc; const keep=()=>{ IE.sup=$("#ies").value; IE.total=Math.max(0,Math.round(+$("#iet").value||0)); IE.src=$("#iep").value; }, blank=()=>({pid:"",idx:0,fl:"",qty:0,sum:0});
+  $("#iex").onclick=()=>d.remove(); $("#iea").onclick=()=>{ keep(); IE.rows.push(blank()); ieDraw(); };
+  F.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ keep(); IE.rows.splice(+b.dataset.del,1); ieDraw(); });
+  F.querySelectorAll("[data-un]").forEach(b=>b.onclick=()=>{ keep(); const u=IE.un.splice(+b.dataset.un,1)[0]; IE.rows.push({...blank(),qty:u.qty,sum:u.sum,raw:u.raw}); ieDraw(); });
+  F.querySelectorAll("[data-k]").forEach(i=>i.onchange=()=>{ keep(); const x=IE.rows[+i.dataset.n], k=i.dataset.k; x.sure=true;
+    if(k==="p"){ const c=IE.cat[+i.value]; x.pid=i.value===""?"":c.pid; x.idx=i.value===""?0:c.idx; x.fl=""; }
+    else if(k==="q") x.qty=Math.max(0,Math.min(9999,Math.round(+i.value||0)));
+    else if(i.value==="__new"){ const v=(prompt("Название нового вкуса")||"").replace(/[\n;|,]+/g," ").replace(/\s+/g," ").trim(), c=ieC(x), h=c.flavors.find(f=>f.toLowerCase()===v.toLowerCase()); if(v.length>1) x.fl=h||v; }
+    else x.fl=i.value; ieDraw(); });
+  F.onsubmit=async e=>{ e.preventDefault(); keep(); const say=m=>{ $("#iee").textContent=m; }, b=F.querySelector("[type=submit]");
+    if(!IE.rows.length) return say("Добавьте хотя бы один товар."); if(IE.rows.some(x=>!ieC(x))) return say("В одной из строк не выбран товар. Выберите его или уберите строку."); if(IE.rows.some(x=>!(x.qty>0))) return say("В одной из строк не указано количество."); if(!IE.src) return say("Выберите, чем оплатили накладную."); if(IE.src!=="none"&&!IE.total) return say("Впишите сумму накладной.");
+    const nf=IE.rows.filter(x=>!x.fl&&ieC(x).flavors.length).length; if(!confirm((IE.un.length?"Не внесены строки, которых нет в товарах: "+IE.un.length+".\n\n":"")+(nf?"Строк без вкуса: "+nf+". Они попадут только в общий остаток.\n\n":"")+"Внести "+IE.rows.reduce((a,x)=>a+x.qty,0)+" шт на склад «"+LN[IE.r.loc]+"»?")) return; b.disabled=true;
+    try{ for(const x of IE.rows){ const c=ieC(x); if(x.fl&&!c.flavors.includes(x.fl)){ const q=await fvApi({op:"new",pid:x.pid,idx:x.idx,flavor:x.fl}); x.fl=q.flavor; c.flavors.push(q.flavor); } }
+      const u="/admin/api/invoices/"+IE.r.id; await api(u+"/parse","POST",{supplier:IE.sup,total:IE.src==="none"?0:IE.total,src:IE.src==="Kaspi"?"Kaspi":"Наличные",items:IE.rows.map(x=>{ const c=ieC(x); return {pid:x.pid,idx:x.idx,qty:x.qty,name:c.name+" "+c.label+(x.fl?" · "+x.fl:"")}; })}); await api(u+"/apply","POST",{});
+    }catch(er){ say(er instanceof TypeError?"Нет связи. Закройте окно и посмотрите, внесена ли накладная, прежде чем нажимать ещё раз.":er.message); b.disabled=false; return; }
+    const g={}; IE.rows.filter(x=>x.fl).forEach(x=>{ const o=g[x.pid+"\t"+x.idx]||={pid:x.pid,idx:x.idx,it:{}}; o.it[x.fl]=(o.it[x.fl]||0)+x.qty; }); const er=[];
+    for(const o of Object.values(g)) try{ await fvApi({op:"arrive",pid:o.pid,idx:o.idx,loc:IE.r.loc,items:Object.entries(o.it).map(([flavor,n])=>({flavor,n}))}); }catch(x){ er.push(...Object.entries(o.it).map(([f,n])=>f+": +"+n)); }
+    d.remove(); if(er.length) alert("Товар внесён в общий остаток, но по вкусам не записалось. Не вносите накладную ещё раз, пусть владелец впишет вкусы вручную:\n\n"+er.join("\n")); go("inv"); };
+}
 
 /* ---- статистика ---- */
 async function dash(){
@@ -741,27 +785,41 @@ window.photo=(id,inp)=>{ const f=inp.files[0]; if(!f) return; const img=new Imag
   img.src=u; };
 
 /* ---- клиенты и сотрудники ---- */
-const ROLE={customer:"клиент",manager:"менеджер",admin:"админ"};
+const ROLE={customer:"клиент",venue:"заведение",manager:"менеджер",admin:"админ"};
+/* «заведение» = учётная запись клиента с оптовым доступом; назначает только админ */
+const kindOf=u=>u.role==="customer"&&u.wholesale?"venue":u.role;
+window.uRole=(id,k)=>{ const u=_ul.find(x=>x.id==id); let v=""; if(k==="venue"){ v=(prompt("Название заведения",u.venue_name||u.name||"")||"").trim(); if(!v){ go("users"); return; } }
+  if((k==="admin"||k==="manager")&&!confirm("Дать «"+u.login+"» доступ в админку: "+ROLE[k]+"?")){ go("users"); return; }
+  uSet(id,k==="venue"?{role:"customer",wholesale:1,venue_name:v}:{role:k,wholesale:0}); };
+let vBal={};
+window.vLed=async id=>{ const u=_ul.find(x=>x.id==id), old=$("#swp"); if(old) old.remove(); let D; try{ D=await api("/admin/api/venue-ledger?uid="+id); }catch(e){ alert(e.message); return; }
+  const d=document.createElement("div"); d.id="swp"; d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:flex-end;justify-content:center";
+  d.innerHTML=`<form style="background:var(--card);border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:560px;max-height:88vh;overflow:auto;display:grid;gap:10px"><b style="font-size:18px">${esc(u.venue_name||u.login)}</b><div>${D.balance>0?"Должны магазину":D.balance<0?"Переплата":"Долга нет"} <b style="font-size:22px">${D.balance?fmt(Math.abs(D.balance)):""}</b></div>
+   <input name="amount" type="number" inputmode="numeric" min="1" required placeholder="Сумма, ₸"><input name="note" maxlength="120" placeholder="Комментарий, например номер заказа"><div id="vle" style="color:#ff8a7a"></div>
+   <div class="row"><button class="btn red" type="submit" value="1" style="flex:1">Записать в долг</button><button class="btn" type="submit" value="-1" style="flex:1">Принять оплату</button><button class="btn ghost" type="button" id="vlx">Закрыть</button></div><div class="muted" style="font-size:13px">Запись видит заведение в своём кабинете. В кассу и расходы она не попадает.</div>
+   <table>${D.rows.map(r=>`<tr><td>${dt(+r.ts)}</td><td>${esc(r.note)}<br><span class="muted">${esc(r.who)}</span></td><td class="r" style="color:${+r.amount>0?"#ffb4a3":"#b9e3b3"}">${+r.amount>0?"долг +":"оплата −"}${fmt(Math.abs(+r.amount))}</td></tr>`).join("")||'<tr><td class="muted">Записей пока нет</td></tr>'}</table></form>`;
+  document.body.appendChild(d); $("#vlx").onclick=()=>{ d.remove(); go("users"); };
+  d.firstChild.onsubmit=async e=>{ e.preventDefault(); const f=e.target.elements, bs=[...e.target.querySelectorAll("[type=submit]")], k=+((e.submitter||{}).value||0); if(!k) return; bs.forEach(b=>b.disabled=true); try{ await api("/admin/api/venue-ledger","POST",{uid:id,amount:k*Math.round(+f.amount.value),note:f.note.value}); vLed(id); }catch(x){ $("#vle").textContent=x instanceof TypeError?"Нет связи. Закройте окно и проверьте, появилась ли запись.":x.message; bs.forEach(b=>b.disabled=false); } }; };
 const row=u=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)" class="${u.active?"":"off"}">
-   <div class="row"><b>${esc(u.login)}</b><span class="muted">${esc(u.name)} ${esc(u.phone)}</span><span class="pill">${ROLE[u.role]}</span>${u.wholesale?`<span class="pill paid">ОПТ · ${esc(u.venue_name)}</span>`:""}${u.totp_on?'<span class="pill paid">2FA</span>':""}${u.bonus?`<span class="pill new">бонусы ${fmt(u.bonus)}</span>`:""}<span class="muted">заказов: ${u.orders} · ${fmt(u.sum)} · вход ${dt(u.last_login)}</span></div>
-   <div class="row" style="margin-top:6px">${u.active?`<label class="row muted"><input type="checkbox" ${u.wholesale?"checked":""} onchange="uSet(${u.id},{wholesale:this.checked?1:0,venue_name:'${esc(u.venue_name||u.name).replace(/'/g,"")}'})"> опт</label>
-    <select onchange="uSet(${u.id},{role:this.value})">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${k===u.role?" selected":""}>${v}</option>`).join("")}</select>
+   <div class="row"><b>${esc(u.login)}</b><span class="muted">${esc(u.name)} ${esc(u.phone)}</span><span class="pill${kindOf(u)==="venue"?" paid":""}">${ROLE[kindOf(u)]}${kindOf(u)==="venue"?" · "+esc(u.venue_name||u.name):""}</span>${vBal[u.id]>0?`<span class="pill cancelled">долг ${fmt(vBal[u.id])}</span>`:""}${u.totp_on?'<span class="pill paid">2FA</span>':""}${u.bonus?`<span class="pill new">бонусы ${fmt(u.bonus)}</span>`:""}<span class="muted">заказов: ${u.orders} · ${fmt(u.sum)} · вход ${dt(u.last_login)}</span></div>
+   <div class="row" style="margin-top:6px">${u.active?`<select onchange="uRole(${u.id},this.value)">${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${k===kindOf(u)?" selected":""}>${v}</option>`).join("")}</select>${kindOf(u)==="venue"?`<button class="btn sm" onclick="vLed(${u.id})">Долг и оплаты</button>`:""}
     <label class="row muted">скидка % <input type="number" min="0" max="90" value="${u.discount||0}" style="width:64px;padding:8px" onchange="uSet(${u.id},{discount:this.value})"></label><button class="btn ghost sm" onclick="uBonus(${u.id})">Бонусы ±</button><button class="btn ghost sm" onclick="uPw(${u.id})">Новый пароль</button><button class="btn ghost sm" onclick="if(confirm('Удалить учётную запись ${esc(u.login).replace(/'/g,"")}? Заказы сохранятся, её можно восстановить.'))uSet(${u.id},{active:0})">Удалить</button>`:`<button class="btn sm" onclick="uSet(${u.id},{active:1})">Восстановить</button>`}</div></div>`;
 const sect=(t,a)=>`<div class="card"><h3>${t} (${a.length})</h3>${a.map(row).join("")||'<p class="muted">Пусто</p>'}</div>`;
 async function users(){
-  const l=_ul=await api("/admin/api/users"); const req=l.filter(u=>u.wholesale_req&&!u.wholesale); const sl=await api("/admin/api/sleepers").catch(()=>[]);
-  $("#view").innerHTML=`${req.length?`<div class="card" style="border-color:#6a4a1c"><h3 style="color:#f3c777">Запросы на опт (${req.length})</h3>${req.map(u=>`<div class="row" style="padding:6px 0"><b>${esc(u.wholesale_req)}</b><span class="muted">${esc(u.name)} · ${esc(u.phone)} · ${esc(u.login)}</span><span style="flex:1"></span><button class="btn sm" onclick="uSet(${u.id},{wholesale:1,venue_name:'${esc(u.wholesale_req).replace(/'/g,"")}'})">Одобрить опт</button><button class="btn ghost sm" onclick="uSet(${u.id},{wholesale:0,wholesale_req:''})">Отклонить</button></div>`).join("")}</div>`:""}
+  const l=_ul=await api("/admin/api/users"); const req=l.filter(u=>u.wholesale_req&&!u.wholesale); const [sl,vb]=await Promise.all([api("/admin/api/sleepers").catch(()=>[]),api("/admin/api/venue-ledger").catch(()=>[])]); vBal={}; vb.forEach(x=>vBal[x.user_id]=+x.balance);
+  $("#view").innerHTML=`${req.length?`<div class="card" style="border-color:#6a4a1c"><h3 style="color:#f3c777">Просят доступ заведения (${req.length})</h3>${req.map(u=>`<div class="row" style="padding:6px 0"><b>${esc(u.wholesale_req)}</b><span class="muted">${esc(u.name)} · ${esc(u.phone)} · ${esc(u.login)}</span><span style="flex:1"></span><button class="btn sm" onclick="uSet(${u.id},{wholesale:1,venue_name:'${esc(u.wholesale_req).replace(/'/g,"")}'})">Открыть доступ</button><button class="btn ghost sm" onclick="uSet(${u.id},{wholesale:0,wholesale_req:''})">Отклонить</button></div>`).join("")}</div>`:""}
   ${sl.length?`<div class="card" style="border-color:#3a4a6a"><h3 style="color:#9fd0ee">Давно не заказывали (опт, от 14 дней) — ${sl.length}</h3>${sl.map(x=>`<div class="row" style="padding:5px 0"><b>${esc(x.venue)}</b><span class="muted">${x.last?"последний заказ "+x.days+" дн. назад":"ещё не заказывали, "+x.days+" дн. с регистрации"}</span><span style="flex:1"></span>${x.phone?`<a class="btn ghost sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${waNum(x.phone)}?text=${encodeURIComponent("Здравствуйте! Это ONE. Давно не виделись — у нас есть новые поступления и хорошие условия для заведений. Нужна помощь с заказом?")}">Напомнить в WhatsApp</a>`:""}</div>`).join("")}</div>`:""}
   <details class="card"><summary><b>Рассылка в WhatsApp</b></summary><div style="padding-top:8px;display:grid;gap:8px"><textarea id="mmsg" rows="3" style="width:100%">${esc(mailMsg)}</textarea><div class="row"><select id="maud"><option value="all">Все клиенты</option><option value="buyers">Кто уже заказывал</option><option value="opt">Только заведения (опт)</option></select></div><div id="mlist"></div></div></details>
   <div class="card"><h3>Создать учётную запись (заведение, менеджер, админ)</h3>
-   <form id="nu" class="row"><input name="login" placeholder="Логин" required autocapitalize="off"><input name="password" placeholder="Пароль от 6 символов" required minlength="6"><input name="name" placeholder="Имя"><input name="venue_name" placeholder="Заведение (для опта)">
-   <select name="role"><option value="customer">клиент</option><option value="manager">менеджер (заказы и склад)</option><option value="admin">админ</option></select><label class="row"><input type="checkbox" name="wholesale"> опт</label><button class="btn" type="submit">Создать</button></form><div id="ne" style="color:#ff8a7a;margin-top:6px"></div></div>
+   <form id="nu" class="row"><input name="login" placeholder="Логин" required autocapitalize="off"><input name="password" placeholder="Пароль от 6 символов" required minlength="6"><input name="name" placeholder="Имя"><input name="venue_name" placeholder="Название заведения">
+   <select name="role"><option value="customer">клиент</option><option value="venue">заведение (кабинет с оптом)</option><option value="manager">менеджер (заказы и склад)</option><option value="admin">админ</option></select><button class="btn" type="submit">Создать</button></form><div id="ne" style="color:#ff8a7a;margin-top:6px"></div></div>
   ${sect("Администраторы",l.filter(u=>u.active&&u.role==="admin"))}
   ${sect("Менеджеры",l.filter(u=>u.active&&u.role==="manager"))}
-  ${sect("Клиенты",l.filter(u=>u.active&&u.role==="customer"))}
+  ${sect("Заведения",l.filter(u=>u.active&&kindOf(u)==="venue"))}
+  ${sect("Клиенты",l.filter(u=>u.active&&kindOf(u)==="customer"))}
   <details class="card"><summary><b>Удалённые (${l.filter(u=>!u.active).length})</b></summary>${l.filter(u=>!u.active).map(row).join("")||'<p class="muted">Пусто</p>'}</details>`;
   $("#mmsg").oninput=e=>{ mailMsg=e.target.value; mailDraw(); }; $("#maud").onchange=e=>{ mailAud=e.target.value; mailDraw(); }; $("#maud").value=mailAud; mailDraw();
-  $("#nu").onsubmit=async e=>{ e.preventDefault(); const f=Object.fromEntries(new FormData(e.target)); f.wholesale=!!f.wholesale; try{ await api("/admin/api/users","POST",f); go("users"); }catch(x){ $("#ne").textContent=x.message; } };
+  $("#nu").onsubmit=async e=>{ e.preventDefault(); const f=Object.fromEntries(new FormData(e.target)); f.wholesale=f.role==="venue"; if(f.wholesale){ f.role="customer"; if(!f.venue_name.trim()){ $("#ne").textContent="Впишите название заведения"; return; } } else f.venue_name=""; try{ await api("/admin/api/users","POST",f); go("users"); }catch(x){ $("#ne").textContent=x.message; } };
 }
 window.uSet=async(id,b)=>{ try{ await api("/admin/api/users/"+id,"POST",b); }catch(e){ alert(e.message); } go("users"); };
 window.uBonus=async id=>{ const v=prompt("Начислить (+) или списать (−) бонусы, ₸. Например 500 или -300"); if(v&&+v){ try{ await api("/admin/api/users/"+id,"POST",{bonusAdd:+v}); }catch(e){ alert(e.message); } go("users"); } };
@@ -799,7 +857,7 @@ function lgFix(r){ let d=String(r.detail||""), m;
   if(r.action==="order"&&(m=/^№(\d+): (\w+) → (\w+)$/.exec(d))) return `Заказ №${m[1]}: ${LSN[m[2]]||m[2]} → ${LSN[m[3]]||m[3]}`;
   if(r.action==="user"&&/=/.test(d)&&/^[^:]+: /.test(d)){ const i=d.indexOf(": "), who=d.slice(0,i), rest=d.slice(i+2);
     return who+": "+rest.split(", ").map(t=>{ const x=/^(\w+)=(.*)$/.exec(t); if(!x) return t; const k=x[1], v=x[2];
-      return k==="role"?"роль: "+(LROLE[v]||v):k==="wholesale"?(+v?"опт включён":"опт выключен"):k==="active"?(+v?"восстановлен":"удалён"):k==="discount"?"скидка "+v+"%":k==="bonusAdd"?"бонусы "+(+v>0?"+":"")+v+" ₸":k==="venue_name"?"заведение: "+v:k==="name"?"имя: "+v:k==="phone"?"телефон: "+v:k==="wholesale_req"?(v?"запрос на опт":"запрос на опт отклонён"):t; }).join(", "); }
+      return k==="role"?"роль: "+(LROLE[v]||v):k==="wholesale"?(+v?"доступ заведения открыт":"доступ заведения закрыт"):k==="active"?(+v?"восстановлен":"удалён"):k==="discount"?"скидка "+v+"%":k==="bonusAdd"?"бонусы "+(+v>0?"+":"")+v+" ₸":k==="venue_name"?"заведение: "+v:k==="name"?"имя: "+v:k==="phone"?"телефон: "+v:k==="wholesale_req"?(v?"запрос на опт":"запрос на опт отклонён"):t; }).join(", "); }
   if(r.action==="settings"&&!/^изменено/.test(d)) return "изменено: "+d.split(", ").map(k=>LSK[k]||k).join(", ");
   if(r.action==="stock"&&(m=/^(\S+):(\d+) (\{.*\})$/.exec(d))){ try{ const j=JSON.parse(m[3]), w=[]; if(j.track===false) w.push("учёт остатка выключен"); else if(j.set!=null&&j.set!=="") w.push("остаток выставлен: "+j.set); else if(j.add!=null) w.push((+j.add>=0?"приход +":"списание ")+j.add); if(j.low!=null) w.push("порог «заканчивается»: "+j.low); if(j.in_stock!=null) w.push(j.in_stock?"отмечен «в наличии»":"отмечен «нет в наличии»"); return "Склад: "+w.join(", "); }catch(e){} }
   if(r.action==="2fa") return "Двойная защита входа "+d;
