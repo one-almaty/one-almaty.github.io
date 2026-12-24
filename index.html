@@ -372,7 +372,7 @@ $("#tgs").onclick=e=>{ const t=e.target.dataset.t; if(!t) return; tag=tag===t?""
 const find = id => CAT.find(p=>p.id===id);
 const wSum=()=>cart.reduce((s,c)=>{const o=(find(c.id)||{o:[]}).o[c.i];return o?s+(o.w??o.r)*c.qty:s},0);
 const isW=()=>!!VENUE&&wSum()>=CFG.minOpt;
-const price = (p,i) => { const o=p&&p.o[i]; if(!o) return 0; return isW()?(o.w ?? o.r):o.r; };
+const price = (p,i) => { const o=p&&p.o[i]; if(!o) return 0; if(o.ow) return o.w; return isW()?(o.w ?? o.r):o.r; };
 const firstIn = p => Math.max(0, p.o.findIndex(o=>o.s));
 const ST_L={light:"лёгкий",medium:"средний",strong:"крепкий"};
 const num = v => Math.min(9999, Math.max(1, Math.floor(+v) || 1));
@@ -501,7 +501,7 @@ function drawCart(){
    <div class="ln"><span>Доставка${!VENUE&&d?` (бесплатно от ${fmt(CFG.freeFrom)})`:""}</span><span>${d?fmt(d):"бесплатно"}</span></div>
    ${bmax?`<label class="ln" style="align-items:center;cursor:pointer;color:#f3c777"><span><input type="checkbox" ${useBonus?"checked":""} onchange="useBonus=this.checked;drawCart()" style="width:auto;margin-right:6px">Списать бонусы (доступно ${fmt(bmax)} из ${fmt(USER.bonus)})</span><span>${bsp?"−"+fmt(bsp):""}</span></label>`:""}
    <div class="tot"><span>Итого</span><span>${fmt(t-dsc-bsp+d)}</span></div>
-   <button class="btn" style="width:100%" ${sh?"disabled":""} onclick="checkout()">Оформить и оплатить</button>`;
+   <button class="btn" style="width:100%" ${sh?"disabled":""} onclick="checkout()">Оформить и оплатить</button>${shopNow().open?"":`<div style="color:#f3c777;font-size:14px;margin-top:8px;text-align:center">🌙 Сейчас закрыто, соберём после 16:00</div>`}`;
 }
 function suggest(){
   const has=c=>cart.some(x=>find(x.id).c===c); if(!has("Табак")||has("Уголь")) return "";
@@ -527,7 +527,7 @@ window.checkout=()=>{
    <label>Способ получения<select name="way">${cart.some(x=>(find(x.id)||{}).c==="Аренда")?"":'<option value="Доставка">Доставка</option>'}<option value="Самовывоз">Самовывоз</option></select></label>${cart.some(x=>(find(x.id)||{}).c==="Аренда")?'<div class="hint">🔑 Аренда кальяна — <b>только самовывоз</b>. Договор и документы подписываются в магазине при получении аппарата, там же вносится возвратный залог.</div>':""}
    ${CFG.zones&&CFG.zones.length?`<label id="zl">Район доставки<select name="zone"><option value="">Выберите район</option>${CFG.zones.map(z=>`<option value="${esc(z.n)}">${esc(z.n)} — ${z.f?fmt(z.f):"бесплатно"}</option>`).join("")}</select></label>`:""}
    ${CFG.slots&&CFG.slots.length?`<label>Когда нужно<select name="slot">${CFG.slots.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select></label>`:""}
-   ${CFG.hoursOn&&!CFG.open?`<div class="hint" style="background:#3a1f14">🌙 ${esc(CFG.closedMsg)} Работаем ${esc(CFG.openFrom)}–${esc(CFG.openTo)}</div>`:""}
+   ${!shopNow().open?`<div class="hint" style="background:#3a1f14;font-size:15px">🌙 Сейчас закрыто. Заказ примем, соберём после 16:00.</div>`:CFG.hoursOn&&!CFG.open?`<div class="hint" style="background:#3a1f14">🌙 ${esc(CFG.closedMsg)} Работаем ${esc(CFG.openFrom)}–${esc(CFG.openTo)}</div>`:""}
    <label>Адрес<input name="addr" list="addrs" placeholder="Город, улица, дом" value="${esc((me.addrs&&me.addrs[0])||me.addr||"")}" autocomplete="street-address"></label><datalist id="addrs">${((me.addrs)||[]).map(a=>`<option value="${esc(a)}">`).join("")}</datalist>
    <div class="hint">Оплата — сразу после оформления по ссылке Kaspi. После заказа вы получите <b>номер заказа</b>. Укажите его в комментарии при оплате и впишите в строку «Комментарий курьеру» в приложении, где вызываете курьера.</div>
    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" required style="width:auto"> Мне исполнилось 18 лет</label>
@@ -547,7 +547,7 @@ function done(d,w){
 }
 function done0(d,w){
   $("#coBox").innerHTML=`<h2>Заказ принят</h2>
-   ${d.open===false?`<div class="hint" style="background:#3a1f14;margin-bottom:10px">🌙 ${esc(CFG.closedMsg)}</div>`:""}${d.slot?`<div style="color:var(--mu);margin-bottom:8px">Когда: <b style="color:var(--tx)">${esc(d.slot)}</b></div>`:""}
+   ${!shopNow().open?`<div class="hint" style="background:#3a1f14;margin-bottom:10px;font-size:15px">🌙 Сейчас закрыто. Соберём заказ после 16:00.</div>`:""}${d.slot?`<div style="color:var(--mu);margin-bottom:8px">Когда: <b style="color:var(--tx)">${esc(d.slot)}</b></div>`:""}
    <div class="codebox"><small>Номер заказа</small><b>${esc(d.code)}</b><small>${w==="Самовывоз"?"Укажите его в комментарии при оплате по ссылке Kaspi.":"1) Укажите его в комментарии при оплате по ссылке Kaspi.<br>2) Впишите его в строку «Комментарий курьеру» в приложении, где вызываете курьера."}</small></div>
    <div class="payb"><b>К оплате сейчас: ${fmt(d.sum)}</b>
     <a class="btn" target="_blank" rel="noopener" href="${esc(d.payLink||"#")}" style="display:block;text-align:center">Оплатить через Kaspi</a>
@@ -579,7 +579,7 @@ function authBox(mode,msg){
 const isVen=()=>!!(USER&&USER.role==="customer"&&USER.wholesale&&VENUE);
 let vQ="";
 const venTabs=t=>`<h2 style="margin-bottom:4px">${esc(VENUE)}</h2><div style="color:var(--mu);margin-bottom:10px">Кабинет заведения</div><div class="tabs" style="flex-wrap:wrap">${[["price","Прайс"],["hist","Заказы"],["debt","Долг"],["me","Данные"]].map(([k,v])=>`<button class="${k===t?"on":""}" onclick="venCab('${k}')">${v}</button>`).join("")}</div>`;
-const venRows=()=>{ const q=vQ.trim().toLowerCase(); return CAT.filter(p=>p.c!=="Аренда"&&(!q||(p.n+" "+p.b+" "+p.o.flatMap(o=>o.fl||[]).join(" ")).toLowerCase().includes(q))).flatMap(p=>p.o.map((o,i)=>({p,o,i}))).filter(x=>x.o.s).map(({p,o,i})=>`<div class="ord" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:150px"><b>${esc(p.n)}</b> <span style="color:var(--mu)">${esc(o.l)}</span><br><b style="color:var(--ac)">${fmt(o.w??o.r)}</b>${o.w!=null&&o.w<o.r?` <s style="color:var(--mu)">${fmt(o.r)}</s>`:' <small style="color:var(--mu)">розница</small>'}</div><input type="number" inputmode="numeric" min="1" max="9999" value="1" aria-label="Количество" id="vq-${esc(p.id)}-${i}" style="width:72px"><button class="btn sm" onclick="add('${p.id}',${i},Math.max(1,Math.min(9999,Math.floor(+document.getElementById('vq-${p.id}-${i}').value)||1)))">${o.fl&&o.fl.length?"Выбрать вкус":"В корзину"}</button></div>`).join("")||'<p style="color:var(--mu)">Ничего не найдено</p>'; };
+const venRows=()=>{ const q=vQ.trim().toLowerCase(); return CAT.filter(p=>p.c!=="Аренда"&&(!q||(p.n+" "+p.b+" "+p.o.flatMap(o=>o.fl||[]).join(" ")).toLowerCase().includes(q))).flatMap(p=>p.o.map((o,i)=>({p,o,i}))).filter(x=>x.o.s).map(({p,o,i})=>`<div class="ord" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:150px"><b>${esc(p.n)}</b> <span style="color:var(--mu)">${esc(o.l)}</span><br><b style="color:var(--ac)">${fmt(o.w??o.r)}</b>${o.w!=null&&o.w<o.r?` <s style="color:var(--mu)">${fmt(o.r)}</s>`:o.ow?"":' <small style="color:var(--mu)">розница</small>'}${o.ow?' <small style="color:#8fd694">ваша цена</small>':""}</div><input type="number" inputmode="numeric" min="1" max="9999" value="1" aria-label="Количество" id="vq-${esc(p.id)}-${i}" style="width:72px"><button class="btn sm" onclick="add('${p.id}',${i},Math.max(1,Math.min(9999,Math.floor(+document.getElementById('vq-${p.id}-${i}').value)||1)))">${o.fl&&o.fl.length?"Выбрать вкус":"В корзину"}</button></div>`).join("")||'<p style="color:var(--mu)">Ничего не найдено</p>'; };
 function venSum(){ const e=$("#vsum"); if(!e) return; const n=cart.reduce((a,c)=>a+c.qty,0), t=total(); e.innerHTML=n?`<div style="flex:1">В корзине ${n} шт на <b>${fmt(t)}</b><br><small style="color:var(--mu)">${isW()?"Оптовые цены применены":"До оптовых цен добавьте на "+fmt(toW())}</small></div><button class="btn sm" onclick="closeCo();document.querySelector('#drawer').classList.add('show')">Оформить</button>`:`<small style="color:var(--mu)">Оптовые цены действуют при заказе от ${fmt(CFG.minOpt)}</small>`; }
 window.venCab=async t=>{ if(!isVen()) return cabinet(true); if(t==="me") return cabinet(true); pg("cab",()=>venCab(t)); const box=$("#coBox"); $("#co").classList.add("show"); box.scrollTop=0;
   const end='<button type="button" class="btn ghost" onclick="closeCo()" style="margin-top:14px">Закрыть</button>';
@@ -626,8 +626,8 @@ if(!sessionStorage.getItem("v")){ try{sessionStorage.setItem("v","1")}catch(e){}
 load(); navUp();
 
 /* открыт ли магазин сейчас: Вс–Чт 16:00–02:00, Пт–Сб 16:00–04:00, время Алматы */
-const shopNow=t=>{ const a=new Date((t||Date.now())+5*36e5), h=a.getUTCHours()+a.getUTCMinutes()/60, end=d=>d===5||d===6?4:2, d=a.getUTCDay(), y=(d+6)%7;
-  if(h<end(y)) return {open:true,till:end(y),day:y}; return h>=16?{open:true,till:end(d),day:d}:{open:false,day:d}; };
+function shopNow(t){ const a=new Date((t||Date.now())+5*36e5), h=a.getUTCHours()+a.getUTCMinutes()/60, end=d=>d===5||d===6?4:2, d=a.getUTCDay(), y=(d+6)%7;
+  if(h<end(y)) return {open:true,till:end(y),day:y}; return h>=16?{open:true,till:end(d),day:d}:{open:false,day:d}; }
 function opDraw(){ const s=shopNow(), e=$("#opSt"), g=s.day===5||s.day===6?"1":"0"; const x=s.open?"Открыто до 0"+s.till+":00":"Закрыто, откроемся в 16:00"; if(e.dataset.x!==x){ e.dataset.x=x; e.textContent=x; } e.className="st1 "+(s.open?"o":"c"); document.querySelectorAll(".addr [data-g]").forEach(q=>q.classList.toggle("now",q.dataset.g===g)); }
 opDraw(); setInterval(opDraw,30000);
 
