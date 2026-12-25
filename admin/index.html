@@ -148,7 +148,7 @@ body.mgr #view{padding-bottom:160px}body.mgr #tabs,body.mgr #ordbar,body.mgr #sh
   <header>
     <b>ONE</b><span id="locsw" class="locsw"></span><button class="btn ghost sm" id="back" hidden>← Меню</button><b id="ttl" style="font-size:15px"></b><span id="ordbar"></span><span id="tabs"></span>
     <span style="flex:1"></span><span class="muted" id="who"></span>
-    <a class="btn ghost sm" id="shopb" href="/" title="Посмотреть магазин глазами клиента" style="text-decoration:none">🛍<span class="shopt"> Магазин</span></a><button class="btn ghost sm" id="tfb" title="Двойная защита входа">🔐</button><button class="btn ghost sm" id="out">Выйти</button>
+    <a class="btn ghost sm" id="shopb" href="/?pre=x" title="Посмотреть магазин глазами клиента" style="text-decoration:none">🛍<span class="shopt"> Магазин</span></a><button class="btn ghost sm" id="tfb" title="Двойная защита входа">🔐</button><button class="btn ghost sm" id="out">Выйти</button>
   </header>
   <main id="view"></main>
   <nav id="mnav" hidden></nav>
@@ -169,7 +169,7 @@ const api0 = async (url, method="GET", body) => {
   if(r.status===401 && !url.includes("login")){ showLogin(); throw new Error("auth"); }
   const d = await r.json().catch(()=>({})); if(!r.ok){ const er=new Error(d.error||"Ошибка"); er.d=d; throw er; } if(url==="/admin/api/orders"&&Array.isArray(d)) d.forEach(o=>{ o.note=String(o.note||"").replace(/ ?#k[a-z0-9]{8}$/,""); }); return d;
 };
-const TABS={admin:[["dash","Статистика"],["orders","Заказы"],["buy","Подсказка на закуп"],["slow","Залежалось"],["pos","Касса"],["shifts","Смены"],["money","Деньги"],["fin","Финансы"],["xls","Архив Excel"],["stock","Склад"],["inv","Накладные"],["pts","Точки и закупки"],["prods","Товары"],["users","Клиенты"],["rev","Отзывы"],["log","Журнал"],["mix","Миксология"],["msg","Чат"],["settings","Настройки"]],manager:[["pos","Касса"],["pay","Моя ЗП"],["stock","Склад"],["inv","Накладные"],["orders","Заказы"],["msg","Чат"]]};
+const TABS={admin:[["dash","Статистика"],["orders","Заказы"],["buy","Подсказка на закуп"],["slow","Залежалось"],["pos","Касса"],["shifts","Смены"],["money","Деньги"],["fin","Финансы"],["xls","Архив Excel"],["stock","Склад"],["inv","Накладные"],["pts","Точки и закупки"],["prods","Товары"],["users","Клиенты"],["rev","Отзывы"],["log","Журнал"],["mix","Миксология"],["design","Дизайн"],["msg","Чат"],["settings","Настройки"]],manager:[["pos","Касса"],["pay","Моя ЗП"],["stock","Склад"],["inv","Накладные"],["orders","Заказы"],["msg","Чат"]]};
 /* кнопка «Назад» телефона: предыдущий раздел или окно; из приложения выходит только с первой страницы */
 const NV={st:[],cur:null};
 function nv(k,fn,root){ if(NV.cur&&NV.cur.k===k){ NV.cur.fn=fn; } else if(root){ NV.st=[]; NV.cur={k,fn}; } else { const t=NV.st[NV.st.length-1]; if(t&&t.k===k) NV.st.pop(); else if(NV.cur) NV.st.push(NV.cur); NV.cur={k,fn}; } nvUp(); }
@@ -203,7 +203,7 @@ async function enter0(me){ ME=me; let was=""; try{ was=sessionStorage.getItem("o
 $("#lb").onclick=async()=>{ try{ const r=await api("/api/login","POST",{login:$("#lg").value,password:$("#pw").value,code:$("#cd").value}); if(!["admin","manager"].includes(r.user.role)){ await api("/api/logout"); throw new Error("У этой учётной записи нет доступа к админке"); } enter(await api("/admin/api/me")); }catch(e){ $("#le").textContent=e.message; if(e.d&&e.d.need2fa){ $("#cd").hidden=false; $("#cd").focus(); } } };
 $("#pw").onkeydown=e=>{ if(e.key==="Enter") $("#lb").click(); };$("#cd").onkeydown=e=>{ if(e.key==="Enter") $("#lb").click(); };
 $("#out").onclick=async()=>{ XA=null; await api("/api/logout").catch(()=>{}); showLogin(); };
-const ICON={slow:"🐌",buy:"🛒",dash:"📊",orders:"📦",pos:"🧾",shifts:"🕒",money:"💰",fin:"📈",xls:"📗",stock:"🗄️",inv:"🧾",pts:"📍",prods:"🛍️",users:"👥",rev:"⭐",log:"📜",mix:"🍹",msg:"💬",settings:"⚙️"};
+const ICON={slow:"🐌",buy:"🛒",dash:"📊",orders:"📦",pos:"🧾",shifts:"🕒",money:"💰",fin:"📈",xls:"📗",stock:"🗄️",inv:"🧾",pts:"📍",prods:"🛍️",users:"👥",rev:"⭐",log:"📜",mix:"🍹",design:"🎨",msg:"💬",settings:"⚙️"};
 let inMenu=false;
 function badges(){ document.querySelectorAll("[data-b]").forEach(e=>{ const t=document.querySelector('.tab[data-t="'+e.dataset.b+'"] .pill'); e.innerHTML=t?t.outerHTML:""; }); }
 const MNAV=[["pos","🧾","Касса"],["orders","📦","Заказы"],["stock","🗄️","Склад"],["more","☰","Ещё"]];
@@ -233,7 +233,7 @@ window.ptsCopy=async()=>{ const t=$("#ptxt").textContent; try{ await navigator.c
 window.ptsSend=async()=>{ try{ const r=await api("/admin/api/points/purchase","POST",{cover:ptsCover}); $("#pmsg").textContent=r.sent?"Отправлено в Telegram":"Telegram не подключён. Нажмите «Скопировать»."; }catch(e){ alert(e.message); } };
 window.ptsPerm=async(k,v)=>{ try{ await api("/admin/api/points/perms","POST",{[k]:v}); }catch(e){ alert(e.message); } };
 window.ptsBackup=async()=>{ try{ $("#bmsg").textContent="Готовлю…"; const d=await api("/admin/api/points/backup"); const b=new Blob([JSON.stringify(d)],{type:"application/json"}); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="one-backup-"+new Date().toISOString().slice(0,10)+".json"; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),500); $("#bmsg").textContent="Скачано"; }catch(e){ $("#bmsg").textContent=e.message; } };
-async function go(t){ nv("t:"+t,()=>go(t)); if(ME&&ME.role==="admin"){ inMenu=false; $("#back").hidden=false; $("#ttl").textContent=(TABS.admin.find(x=>x[0]===t)||[])[1]||""; } tab=t; try{ sessionStorage.setItem("one_tab",t); }catch(e){} document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.t===t)); document.querySelectorAll("#mnav [data-n]").forEach(b=>b.classList.toggle("on",b.dataset.n===t||(b.dataset.n==="more"&&["inv","pay","msg"].includes(t)))); $("#view").innerHTML='<p class="muted">Загрузка…</p>'; try{ await ({dash,orders,pos,shifts,money,fin,stock,inv,pts,prods,users,rev,log,msg,settings,mix,xls,pay,buy,slow,more})[t](); if(tab===t) await xaExtra(t); }catch(e){ if(e.message!=="auth") $("#view").innerHTML='<p style="color:#ff8a7a">'+esc(e.message)+'</p>'; } }
+async function go(t){ nv("t:"+t,()=>go(t)); if(ME&&ME.role==="admin"){ inMenu=false; $("#back").hidden=false; $("#ttl").textContent=(TABS.admin.find(x=>x[0]===t)||[])[1]||""; } tab=t; try{ sessionStorage.setItem("one_tab",t); }catch(e){} document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.t===t)); document.querySelectorAll("#mnav [data-n]").forEach(b=>b.classList.toggle("on",b.dataset.n===t||(b.dataset.n==="more"&&["inv","pay","msg"].includes(t)))); $("#view").innerHTML='<p class="muted">Загрузка…</p>'; try{ await ({dash,orders,pos,shifts,money,fin,stock,inv,pts,prods,users,rev,log,msg,settings,mix,design,xls,pay,buy,slow,more})[t](); if(tab===t) await xaExtra(t); }catch(e){ if(e.message!=="auth") $("#view").innerHTML='<p style="color:#ff8a7a">'+esc(e.message)+'</p>'; } }
 
 /* ---- моя зарплата (менеджер видит только себя) ---- */
 async function pay(){
@@ -935,7 +935,7 @@ async function log(){
 }
 const LSN={new:"ждёт оплаты",paid:"оплачен",confirmed:"подтверждён/собран",delivered:"выдан/доставлен",cancelled:"отменён"};
 const LROLE={admin:"админ",manager:"менеджер",customer:"клиент"};
-const LSK={kaspi:"номер Kaspi",kaspiName:"имя получателя",whatsapp:"WhatsApp",payLink:"ссылка оплаты",minOpt:"минимум опта",freeFrom:"бесплатная доставка",fee:"цена доставки",minOrder:"минимальный заказ",hoursOn:"часы работы",openFrom:"открытие",openTo:"закрытие",closedMsg:"текст «закрыто»",zones:"районы доставки",slotsList:"время доставки",bonusPct:"% бонусов",bonusMax:"макс. оплата бонусами",refBonus:"бонус за друга",summaryHour:"час сводки"};
+const LSK={design:"дизайн магазина",kaspi:"номер Kaspi",kaspiName:"имя получателя",whatsapp:"WhatsApp",payLink:"ссылка оплаты",minOpt:"минимум опта",freeFrom:"бесплатная доставка",fee:"цена доставки",minOrder:"минимальный заказ",hoursOn:"часы работы",openFrom:"открытие",openTo:"закрытие",closedMsg:"текст «закрыто»",zones:"районы доставки",slotsList:"время доставки",bonusPct:"% бонусов",bonusMax:"макс. оплата бонусами",refBonus:"бонус за друга",summaryHour:"час сводки"};
 function lgFix(r){ let d=String(r.detail||""), m;
   if(r.action==="order"&&(m=/^№(\d+): (\w+) → (\w+)$/.exec(d))) return `Заказ №${m[1]}: ${LSN[m[2]]||m[2]} → ${LSN[m[3]]||m[3]}`;
   if(r.action==="user"&&/=/.test(d)&&/^[^:]+: /.test(d)){ const i=d.indexOf(": "), who=d.slice(0,i), rest=d.slice(i+2);
@@ -963,6 +963,13 @@ $("#tfb").onclick=async()=>{ nv("2fa",()=>$("#tfb").onclick()); if(ME&&ME.role==
   if($("#tfs")) $("#tfs").onclick=async()=>{ try{ const r=await api("/admin/api/2fa","POST",{action:"setup"}); $("#tfa").innerHTML=`<ol class="muted" style="padding-left:18px"><li>В приложении нажмите «+» → «Ввести ключ вручную».</li><li>Название: ONE, ключ: <b style="color:var(--tx);user-select:all;word-break:break-all">${esc(r.secret)}</b>, тип «по времени».</li><li>Введите 6-значный код, который покажет приложение:</li></ol><div class="row"><input id="tfc" inputmode="numeric" maxlength="6" placeholder="6 цифр"><button class="btn" id="tfo">Подтвердить</button></div><p class="muted" style="font-size:12px">Сохраните ключ в надёжном месте: при потере телефона он поможет восстановить доступ.</p>`; $("#tfo").onclick=async()=>{ try{ await api("/admin/api/2fa","POST",{action:"enable",code:$("#tfc").value}); $("#tfb").click(); }catch(e){ $("#tfe").textContent=e.message; } }; $("#tfs").style.display="none"; }catch(e){ $("#tfe").textContent=e.message; } };
   if($("#tfx")) $("#tfx").onclick=async()=>{ try{ await api("/admin/api/2fa","POST",{action:"disable",code:$("#tfc").value}); $("#tfb").click(); }catch(e){ $("#tfe").textContent=e.message; } };
 };
+
+/* ---- дизайн магазина: какой видят клиенты ---- */
+const DSG=[[1,"Основной","Как было до сих пор","d-main"],[2,"Новый","Чёрный с оранжевым, кабинет с картой бонусов","d-new"]];
+async function design(){ const s=await api("/admin/api/settings"), cur=+s.design===2?2:1; if(tab!=="design") return;
+  $("#view").innerHTML=`<div class="card"><h3 style="margin-top:0">Дизайн магазина</h3><p class="muted" style="margin:0">Выберите, какой дизайн видят клиенты. Товары, цены и заказы не меняются, вернуть прежний можно в любой момент.</p></div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">${DSG.map(([n,t,d,i])=>`<div class="card" style="margin:0;display:flex;flex-direction:column;gap:10px${n===cur?";border-color:#3fb950":""}"><div class="row" style="gap:8px"><h3 style="margin:0;flex:1">${t}</h3>${n===cur?'<b style="color:#3fb950">Включён ✓</b>':""}</div><div class="muted">${d}</div><img src="/ph/${i}.webp" alt="${t} дизайн" style="display:block;width:100%;max-width:240px;aspect-ratio:390/760;object-fit:cover;object-position:top;margin:0 auto;border-radius:14px;border:1px solid var(--line)"><span style="flex:1"></span>${n===cur?"":`<button class="btn" style="padding:14px" onclick="dsOn(${n},this)">Включить для клиентов</button>`}<a class="btn ghost" style="text-align:center;text-decoration:none;padding:12px" href="${n===2?"/new/":"/"}?pre=${n}">Посмотреть</a></div>`).join("")}</div><div id="dsm" role="status" class="muted" style="margin-top:10px"></div>`; }
+window.dsOn=async(n,b)=>{ b.disabled=true; try{ await api("/admin/api/settings","POST",{design:n}); const s=await api("/admin/api/settings"); if((+s.design===2?2:1)!==n) throw new Error("Не сохранилось. Попробуйте ещё раз."); await design(); $("#dsm").textContent="Готово. Клиенты увидят этот дизайн, когда откроют магазин."; }catch(e){ b.disabled=false; $("#dsm").textContent=e.message; } };
 
 /* ---- настройки ---- */
 async function mix(){ const s=await api("/admin/api/settings");
