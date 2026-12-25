@@ -283,8 +283,8 @@ body{background:#15110e!important;font-family:Manrope,system-ui,-apple-system,"S
 header{background:#15110e;backdrop-filter:none;border:0;max-width:1100px;margin:auto}
 .logo img{height:42px;border-radius:7px}
 .hic{display:none;width:42px;height:44px;background:none;color:var(--tx);padding:0;align-items:center;justify-content:center}.hic svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.hic.c{color:var(--ac)}
-.fs #hq{color:var(--ac)}
-.hero{display:none}
+.hero,.hero.img{background:none!important;min-height:0;padding:6px 16px 0}.heroart{display:none!important}.hero h1{font:500 34px/1.15 PF,Georgia,serif;max-width:none;text-shadow:none;margin:0}.hero p{max-width:none;text-shadow:none;color:var(--mu);margin-top:4px}
+.addr .w>b{font:500 22px/1.2 PF,Georgia,serif;font-variant-numeric:lining-nums}.addr .hr .now{color:var(--ac)}
 .btn{background:var(--ac);color:#170a03;border-radius:8px;font-weight:800}.btn:hover{background:#f27a38}
 .btn.ghost,#acc{background:none;border:1px solid var(--line);box-shadow:none;color:var(--tx);font-weight:700}.btn.ghost:hover{background:#2a221b}
 .btn.admbig{border-radius:8px;background:var(--ac);box-shadow:none;padding:14px}
@@ -324,7 +324,7 @@ img.cut{object-fit:contain;border-radius:0!important;filter:drop-shadow(0 0 5px 
 @media (max-width:640px){
  header{padding:14px 16px 10px;padding-top:max(14px,env(safe-area-inset-top));gap:2px}.logo img{height:42px}.lang{margin-right:4px;border-radius:8px}
  .hic{display:flex}#acc{display:none}#admb{padding:8px 10px;margin-right:2px}#admb:not([hidden])~.hic.o{display:none}
- body:not(.fs) .bar,body:not(.fs) .tgs{display:none}.bar{padding:2px 16px 10px}.tgs{padding:8px 16px 0}
+ .hero,.hero.img{padding:2px 16px 0}.hero h1{font-size:30px}.addr .in{padding:12px 14px;gap:8px 10px}.addr .hr{font-size:14px;gap:2px 10px}.bar{padding:12px 16px}.tgs{padding:8px 16px 0}
  .chips{padding:2px 16px 4px}.chip{min-height:42px}.grid{grid-template-columns:minmax(0,1fr);padding:12px 16px;gap:11px}
  .addr{padding:0 16px}
  body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
@@ -337,9 +337,10 @@ img.cut{object-fit:contain;border-radius:0!important;filter:drop-shadow(0 0 5px 
 }
 .kn>*{order:3}.kn [data-c=way],.kn [data-g=way]{order:0}.kn [data-c=slot],.kn [data-g=slot]{order:1}.kn [data-c=who],.kn [data-g=who]{order:2}
 input[type=checkbox]{width:22px!important;height:22px;flex:none;accent-color:var(--ac)}.ln input[type=checkbox]{vertical-align:middle}
-@media (max-width:640px){.chip[data-c="Избранное"]{display:none}}
 #co.cab .cx{position:static}
 @media (max-width:640px){.p,.p.no{gap:12px;padding:13px 12px}.p .ph,.p .ph img,.p .ph svg{width:78px}.p .ph img.pic{width:70px}#vrows .ord>div{min-width:96px!important}#vrows .ord input{width:54px!important;padding:10px 4px;text-align:center}#vrows .btn{padding:10px 9px!important;font-size:14px}}
+.pa{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px}.pa .fav{width:46px;height:36px;border:0;font-size:21px;border-radius:8px}
+@media (max-width:640px){.addr .os{display:block;margin:0;font-size:15px}.addr .st1{margin-top:0}}@media (max-width:360px){.hero h1{font-size:25px}.addr .w>b{font-size:20px}}
 </style>
 </head>
 <body>
@@ -349,7 +350,7 @@ input[type=checkbox]{width:22px!important;height:22px;flex:none;accent-color:var
   <div class="sp"></div>
   <button class="lang" id="lang" type="button">ҚАЗ</button>
   <button class="btn ghost sm" id="install">Установить</button>
-  <a class="btn sm" id="admb" href="/admin" hidden style="text-decoration:none">⚙️ Админка</a><button class="btn ghost sm" id="acc">Войти</button><button class="hic" id="hq" type="button" aria-label="Поиск"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg></button><button class="hic o" id="hu" type="button" aria-label="Кабинет"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button><button class="hic o c" id="hc" type="button" aria-label="Корзина"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h3l2.4 11h10L21 7H7"/><circle cx="10" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg></button>
+  <a class="btn sm" id="admb" href="/admin" hidden style="text-decoration:none">⚙️ Админка</a><button class="btn ghost sm" id="acc">Войти</button><button class="hic o" id="hu" type="button" aria-label="Кабинет"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></button><button class="hic o c" id="hc" type="button" aria-label="Корзина"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h3l2.4 11h10L21 7H7"/><circle cx="10" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg></button>
   <button class="cartbtn" id="openCart">Корзина <b id="cnt">0</b></button>
 </header>
 <div id="wbar"></div>
@@ -363,15 +364,15 @@ input[type=checkbox]{width:22px!important;height:22px;flex:none;accent-color:var
   <path d="M34 102h52l-6 16H40z" fill="url(#mt)"/><rect x="54" y="118" width="12" height="62" fill="url(#mt)"/>
   <path d="M28 180h64c10 8 14 24 14 44H14c0-20 4-36 14-44z" fill="url(#mt)"/><ellipse cx="60" cy="226" rx="46" ry="6" fill="#000" opacity=".5"/></svg></div>
  <h1>Всё для кальяна</h1><p>Табаки, угли и аксессуары. Выберите фасовку — оформите заказ за минуту.</p></section>
-<div class="bar"><input id="q" type="search" list="fls" placeholder="Название, бренд или вкус"><datalist id="fls"></datalist><select id="brand"><option value="">Все бренды</option></select><select id="strength" style="display:none"><option value="">Крепость</option><option value="light">Лёгкий</option><option value="medium">Средний</option><option value="strong">Крепкий</option></select></div>
-<div class="chips" id="chips"></div>
-<div class="tgs" id="tgs"></div>
-<main class="grid" id="grid"><div class="empty">Загрузка…</div></main>
 <section class="addr" aria-label="Адрес и время работы"><div class="in">
  <div class="w"><small>Адрес</small><b>Макатаева 121</b><span class="os" translate="no">one shop</span><span class="st1" id="opSt"></span></div>
  <div class="w"><small>Время работы</small><div class="hr"><span data-g="0">Вс–Чт</span><b data-g="0">16:00–02:00</b><span data-g="1">Пт–Сб</span><b data-g="1">16:00–04:00</b></div></div>
  <a class="btn ghost" target="_blank" rel="noopener" href="https://2gis.kz/almaty/search/%D0%9C%D0%B0%D0%BA%D0%B0%D1%82%D0%B0%D0%B5%D0%B2%D0%B0%20121">Как добраться</a>
 </div></section>
+<div class="bar"><input id="q" type="search" list="fls" placeholder="Название, бренд или вкус"><datalist id="fls"></datalist><select id="brand"><option value="">Все бренды</option></select><select id="strength" style="display:none"><option value="">Крепость</option><option value="light">Лёгкий</option><option value="medium">Средний</option><option value="strong">Крепкий</option></select></div>
+<div class="chips" id="chips"></div>
+<div class="tgs" id="tgs"></div>
+<main class="grid" id="grid"><div class="empty">Загрузка…</div></main>
 <div class="warn" style="text-align:center;border-top:0;margin-bottom:0"><button class="btn ghost" onclick="trackBox()" style="width:100%">📦 Узнать статус заказа</button></div>
 <div class="warn">Курение вредит вашему здоровью. Продажа лицам младше 18 лет запрещена.</div>
 
@@ -382,7 +383,7 @@ input[type=checkbox]{width:22px!important;height:22px;flex:none;accent-color:var
 </aside>
 
 <nav id="bnav" aria-label="Меню">
-  <button type="button" id="nHome" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Главная</span></button>
+  <button type="button" id="nHome" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Магазин</span></button>
   <button type="button" id="nFav"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg><span>Избранное</span></button>
   <button type="button" id="nCart"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.4L20 7H6.2M9 20a1 1 0 1 0 0 .01M17 20a1 1 0 1 0 0 .01"/></svg><span id="nCartT">Корзина</span><b id="nCartN"></b></button>
   <button type="button" id="nMix"><svg viewBox="0 0 24 24"><path d="M5 4h14l-7 8zM12 12v8M8 20h8"/></svg><span>Миксы</span></button>
@@ -475,7 +476,7 @@ const ST_L={light:"лёгкий",medium:"средний",strong:"крепкий"
 const num = v => Math.min(9999, Math.max(1, Math.floor(+v) || 1));
 
 /* фото без белого фона: если у товара прежнее фото, берём вырезанное из /ph; новое фото из админки показываем как есть */
-const PHN="p-adalya p-calaud p-jent p-jentcigar p-musthave p-overdose p-sarctic p-sblack p-stove p2-bb p2-bbhit p2-hell p2-mppers p2-smokelab p2-tearush p4-brushf p4-cocoloss p4-cyber p4-flask p4-foil p4-nozzle p4-sclassic".split(" ");
+const PHN="d-main d-new p-adalya p-calaud p-jent p-jentcigar p-musthave p-overdose p-sarctic p-sblack p-stove p2-bb p2-bbhit p2-hell p2-mppers p2-smokelab p2-tearush p4-brushf p4-cocoloss p4-cyber p4-flask p4-foil p4-nozzle p4-sclassic".split(" ");
 const phN=p=>{ const m=/\/([^\/?]+)\.\w+(?:\?.*)?$/.exec(p.photo||""); return m&&PHN.includes(m[1])?m[1]:""; };
 window.phErr=e=>{ e.onerror=null; e.className="pic"; e.src=e.dataset.o; };
 const art = p => p.photo ? (n=>n?`<img class="${/tearush|hell/.test(n)?"pic":"cut"}" src="/ph/${n}.webp" data-o="${esc(p.photo)}" onerror="phErr(this)" alt="${esc(p.n)}" loading="lazy">`:`<img class="pic" src="${esc(p.photo)}" alt="${esc(p.n)}" loading="lazy">`)(phN(p)) :
@@ -507,7 +508,7 @@ function render0(){
     <div class="ph" onclick="openP('${p.id}')">${art(p)}</div>
     <div class="pi" onclick="openP('${p.id}')"><h3>${esc(p.n)}${bd}</h3>${c.f?`<div class="flv">${esc(c.f)}</div>`:""}<div class="br">${sub}</div>
      <div class="pr">${on.length?`<span class="price">${fr}${fmt(o.r)}</span>${o.w!=null?`<span class="opt">опт ${fr}${fmt(o.w)}</span>`:""}${on.length===1&&o.left?`<span class="left">Осталось ${o.left} шт.</span>`:""}`:`<span class="out">Нет в наличии</span>`}</div></div>
-    ${on.length?`<button class="pb" type="button" data-k="${c.k}" onclick="plusC(${c.k})" aria-label="В корзину">+</button>`:`<button class="pb bell" type="button" onclick="notifyBox('${p.id}',${all[0]})" aria-label="Сообщить о поступлении">🔔</button>`}
+    <div class="pa"><button class="fav${favs.includes(p.id)?" on":""}" type="button" onclick="fav('${p.id}',this)" aria-label="В избранное">♥</button>${on.length?`<button class="pb" type="button" data-k="${c.k}" onclick="plusC(${c.k})" aria-label="В корзину">+</button>`:`<button class="pb bell" type="button" onclick="notifyBox('${p.id}',${all[0]})" aria-label="Сообщить о поступлении">🔔</button>`}</div>
    </article>`}).join(""):`<div class="empty">${cat==="Избранное"?"Нажмите ♥ у товара, чтобы сохранить его здесь":"Ничего не найдено"}</div>`;
   plMark();
 }
@@ -544,7 +545,7 @@ window.flPick=(id,i,qty,qf)=>{ const p=find(id), o=p.o[i], q=(qf||"").toLowerCas
   flMark(); const inp=$("#flq"); if(inp){ inp.oninput=e=>{ const pos=e.target.selectionStart; flPick(id,i,qty,e.target.value); const n=$("#flq"); n.focus(); n.setSelectionRange(pos,pos); }; } };
 window.mixOpen=()=>{ let m=$("#mixp"); if(m) m.remove(); m=document.createElement("div"); m.id="mixp"; m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:flex;align-items:flex-end;justify-content:center"; m.onclick=e=>{ if(e.target===m) m.remove(); };
   const FLS=[...new Set(CAT.flatMap(p=>p.o.flatMap(o=>o.s?o.fl||[]:[])))], hasF=n=>FLS.some(f=>Find.match(n,f)===2);
-  window.mixFind=n=>{ m.remove(); fsOn(); $("#q").value=n; setCat("Все"); $("#chips").scrollIntoView({block:"start"}); };
+  window.mixFind=n=>{ m.remove(); $("#q").value=n; setCat("Все"); $("#chips").scrollIntoView({block:"start"}); };
   const COL=["#ff9a3c","#ffd24a","#6fd08c","#5ab8ff","#c58cff"], cats=[]; let cur=null;
   String(CFG.mixes||"").split("\n").map(x=>x.trim()).filter(Boolean).forEach(x=>{ if(x[0]==="#"){ cur={t:x.replace(/^#+\s*/,""),m:[]}; cats.push(cur); return; } if(!cur){ cur={t:"",m:[]}; cats.push(cur); } const i=x.indexOf(":"), nm=i>0&&i<50?x.slice(0,i).trim():"", full=(i>0&&i<50?x.slice(i+1):x).split("|").map(z=>z.trim()), rest=full[0]||""; cur.m.push({nm,d:full[1]||"",tg:full[2]||"",ing:rest.split("+").map(y=>y.trim()).filter(Boolean).map(y=>{ const q=y.match(/^(.*?)\s*(\d+)\s*%$/); return q?{n:q[1],p:+q[2]}:{n:y,p:0}; })}); });
   const card=x=>{ const tot=x.ing.reduce((a,b)=>a+b.p,0), bar=tot?`<div style="display:flex;height:8px;border-radius:99px;overflow:hidden;margin:10px 0 8px;gap:2px">${x.ing.map((g,k)=>`<i style="flex:${g.p};background:${COL[k%5]}"></i>`).join("")}</div>`:"";
@@ -779,8 +780,6 @@ opDraw(); setInterval(opDraw,30000);
 
 /* нижняя панель */
 function navSync(){ const n=cart.reduce((a,c)=>a+c.qty,0), b=$("#nCartN"); b.textContent=n; b.classList.toggle("on",n>0); $("#nAccT").textContent=USER?"Кабинет":"Войти"; $("#nFav").classList.toggle("on",cat==="Избранное"); const cb=$("#co").classList.contains("cab")&&$("#co").classList.contains("show"); $("#nAcc").classList.toggle("on",cb); $("#nHome").classList.toggle("on",!cb&&cat!=="Избранное"); if(cb) $("#nFav").classList.remove("on"); }
-const fsOn=()=>document.body.classList.add("fs");
-$("#hq").onclick=()=>{ if(document.body.classList.toggle("fs")){ scrollTo({top:0,behavior:"instant"}); $("#q").focus(); } else { $("#q").value=""; $("#brand").value=""; $("#strength").value=""; tag=""; document.querySelectorAll(".tg.on").forEach(x=>x.classList.remove("on")); render(); } };
 $("#hu").onclick=()=>$("#acc").click(); $("#hc").onclick=()=>$("#drawer").classList.add("show");
 $("#bnav").addEventListener("click",e=>{ if(e.target.closest("button")&&$("#co").classList.contains("show")) closeCo(); },true);
 $("#nHome").onclick=()=>{ setCat("Все"); scrollTo({top:0,behavior:"smooth"}); };
