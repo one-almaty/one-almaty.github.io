@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
+<script>/* два дизайна: 1 основной «/», 2 новый «/new/». Какой видят клиенты, выбирает админ в разделе «Дизайн» */
+(function(){var me=1,d=document.documentElement,first=true,p=null,q=/[?&]pre=([12x])/.exec(location.search),
+ go=function(n){d.style.visibility="hidden";location.replace((n===2?"/new/":"/")+location.search.replace(/([?&])pre=\w&?/,"$1").replace(/[?&]$/,"")+location.hash)};
+try{if(q){if(q[1]==="x")sessionStorage.removeItem("dsp");else sessionStorage.setItem("dsp",q[1])}p=+sessionStorage.getItem("dsp")||null}catch(e){}
+window.dsPre=p;
+/* ответ сервера: переходим только при открытии страницы, не посреди заказа */
+window.dsSet=function(n){n=+n===2?2:1;var f=first;first=false;try{localStorage.setItem("ds",n)}catch(e){}if(f&&!p&&n!==me){go(n);return true}d.style.visibility="";return false};
+if(p){if(p!==me)go(p);return}
+var c=null;try{c=+localStorage.getItem("ds")||null}catch(e){}
+if(c){if(c!==me)go(c)}else{d.style.visibility="hidden";setTimeout(function(){d.style.visibility=""},2500)}})();
+</script>
 <script>
 (function(){var B="https://tdumhwpmfqvslfgzjbni.supabase.co/functions/v1/one",H="x-session",f=window.fetch.bind(window);
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
@@ -267,6 +278,7 @@ body{background-image:none!important;background-color:#0a0706!important}
 </style>
 </head>
 <body>
+<script>if(window.dsPre)document.write('<div style="background:#f3e9da;color:#170a03;padding:10px 14px;display:flex;gap:10px;align-items:center;font:600 15px/1.3 system-ui,sans-serif"><span style="flex:1">Просмотр: '+(dsPre===2?"новый":"основной")+' дизайн. Заказы здесь настоящие.</span><a href="/admin/" onclick="try{sessionStorage.removeItem(\'dsp\')}catch(e){}" style="color:#170a03;padding:8px 0">Выйти</a></div>')</script>
 <header>
   <div class="logo" id="logo"><img src="/logo.jpg" alt="ONE — табачный магазин"></div>
   <div class="sp"></div>
@@ -369,7 +381,7 @@ async function load(){
     const cr = await fetch("/api/catalog"); if(!cr.ok) throw new Error("catalog"); const d = await cr.json(), no=new Set((await fo).map(x=>x.join("\t")));
     CAT = d.products||[];
     /* закончившиеся вкусы гостям не показываем; закончились все — фасовки нет в наличии */
-    if(no.size) CAT.forEach(p=>p.o.forEach((o,i)=>{ if(!o.fl||!o.fl.length) return; const k=o.fl.map((f,j)=>j).filter(j=>!no.has([p.id,i,o.fl[j]].join("\t"))); if(k.length===o.fl.length) return; if(!k.length) o.s=0; o.fg=(o.fg||[]).length?k.map(j=>o.fg[j]):o.fg; o.fl=k.map(j=>o.fl[j]); })); CFG = d.cfg||CFG; VENUE = d.venue||null; USER = d.user||null;
+    if(no.size) CAT.forEach(p=>p.o.forEach((o,i)=>{ if(!o.fl||!o.fl.length) return; const k=o.fl.map((f,j)=>j).filter(j=>!no.has([p.id,i,o.fl[j]].join("\t"))); if(k.length===o.fl.length) return; if(!k.length) o.s=0; o.fg=(o.fg||[]).length?k.map(j=>o.fg[j]):o.fg; o.fl=k.map(j=>o.fl[j]); })); CFG = d.cfg||CFG; if(dsSet(CFG.design)) return; VENUE = d.venue||null; USER = d.user||null;
     { const no=[], re=[]; cart = cart.filter(c=>{ const p=find(c.id), o=p&&p.o[c.i]; if(!o) return false; const nm=p.n+" "+o.l+(c.fl?" · "+c.fl:""); if(!o.s||(c.fl&&!(o.fl||[]).includes(c.fl))){ no.push(nm); return false; } if(!c.fl&&(o.fl||[]).length){ re.push(nm); return false; } return true; });
       if(no.length||re.length){ cartNote=[no.length?"Сейчас нет в наличии: "+no.join(", "):"",re.length?"Выберите вкус заново: "+re.join(", "):""].filter(Boolean).join(". "); saveCart(); } }
   }catch(e){ $("#grid").innerHTML='<div class="empty">Не удалось загрузить каталог. Проверьте интернет.<br><button class="btn" style="margin-top:12px" onclick="load()">Попробовать ещё раз</button></div>'; return; }
