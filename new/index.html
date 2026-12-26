@@ -685,7 +685,6 @@ window.checkout=()=>{
    ${ck("way","Получение")}<div class="cg" data-g="way">
    ${rent?`<input type="hidden" name="way" value="Самовывоз"><div class="hint">🔑 Аренда кальяна — <b>только самовывоз</b>. Договор и документы подписываются в магазине при получении аппарата, там же вносится возвратный залог.</div>`:`<div class="ways"><label><input type="radio" name="way" value="Самовывоз"${way0==="Самовывоз"?" checked":""}><span>Заберу сам</span></label><label><input type="radio" name="way" value="Доставка"${way0==="Доставка"?" checked":""}><span>Доставка</span></label></div>`}
    <div id="wayT" style="color:var(--mu);font-size:14px"></div>
-   <label id="adl">Адрес<input name="addr" list="addrs" placeholder="Город, улица, дом" value="${esc((me.addrs&&me.addrs[0])||me.addr||"")}" autocomplete="street-address"></label><datalist id="addrs">${((me.addrs)||[]).map(a=>`<option value="${esc(a)}">`).join("")}</datalist>
    ${CFG.zones&&CFG.zones.length?`<label id="zl">Район доставки<select name="zone"><option value="">Выберите район</option>${CFG.zones.map(z=>`<option value="${esc(z.n)}">${esc(z.n)} — ${z.f?fmt(z.f):"бесплатно"}</option>`).join("")}</select></label>`:""}
    </div>${ck("who","Контакты")}<div class="cg" data-g="who">
    <label>${VENUE?"Контактное лицо":"Имя"}<input name="name" required value="${esc(me.name||"")}"></label>
@@ -698,16 +697,16 @@ window.checkout=()=>{
    <div class="sumb"><div class="ln" id="sumD"></div><div class="tot" style="margin:0 0 10px"><span>К оплате</span><span id="sumT"></span></div><button class="btn" type="submit" id="sb" style="width:100%">${kn?"Да, заказать":"Оформить заказ"}</button><div style="color:var(--mu);font-size:13px;margin-top:8px;text-align:center">Оплата сразу через Kaspi. Ссылка появится на следующем экране.</div></div>
   </form>`;
   $("#co").classList.add("show");
-  { const F=$("#cf").elements, wy=()=>{ const v=F.way.value, dl=v==="Доставка", z=$("#zl"); if(!rent) ls.set("way",v); $("#adl").style.display=dl?"":"none"; F.addr.required=dl; if(z){ z.style.display=dl?"":"none"; F.zone.required=dl; }
+  { const F=$("#cf").elements, wy=()=>{ const v=F.way.value, dl=v==="Доставка", z=$("#zl"); if(!rent) ls.set("way",v); if(z){ z.style.display=dl?"":"none"; F.zone.required=dl; }
       const t=total(), dsc=discOf(t), b=useBonus&&USER&&USER.bonus>0?Math.min(USER.bonus,Math.floor((t-dsc)*(CFG.bonusMax||0)/100)):0, zn=z&&F.zone.value?CFG.zones.find(x=>x.n===F.zone.value):null, d=dl&&delivery(t)?(CFG.zones&&CFG.zones.length?(zn?zn.f:0):CFG.fee):0;
       $("#wayT").textContent=dl?(d?"Привезём по адресу.":"Курьера вызываете вы сами в удобном приложении, его услуги оплачиваются отдельно. Когда заказ будет собран, мы напишем."):"Макатаева 121. Вс–Чт 16:00–02:00, Пт–Сб 16:00–04:00.";
       $("#sumD").innerHTML=d?`<span>Доставка</span><span>${fmt(d)}</span>`:""; $("#sumT").textContent=fmt(t-dsc-b+d); };
     const sm=()=>{ if(!kn) return; const s=(g,t)=>{ const e=$(`#cf [data-c="${g}"] b`); if(e&&e.textContent!==t) e.textContent=t; }, dl=F.way.value==="Доставка", z=$("#zl");
-      s("way",dl?"Доставка"+(F.addr.value?", "+F.addr.value:""):"Заберу сам, Макатаева 121"); s("who",F.name.value+", "+F.phone.value); if(F.slot) s("slot",F.slot.selectedOptions[0].textContent);
-      if(dl&&(!F.addr.value.trim()||(z&&!F.zone.value))) ckOpen("way"); };
-    $("#cf").addEventListener("change",()=>{ wy(); sm(); }); wy(); sm(); $("#cf").addEventListener("invalid",e=>{ const g=e.target.closest(".cg"); if(kn&&g&&!g.classList.contains("op")) ckOpen(g.dataset.g); },true); $("#cf").addEventListener("input",()=>{ coDraft={name:F.name.value,phone:F.phone.value,addr:F.addr.value,addrs:[F.addr.value,...(me.addrs||[]).filter(a=>a!==F.addr.value)]}; }); }
+      s("way",dl?"Доставка":"Заберу сам, Макатаева 121"); s("who",F.name.value+", "+F.phone.value); if(F.slot) s("slot",F.slot.selectedOptions[0].textContent);
+      if(dl&&z&&!F.zone.value) ckOpen("way"); };
+    $("#cf").addEventListener("change",()=>{ wy(); sm(); }); wy(); sm(); $("#cf").addEventListener("invalid",e=>{ const g=e.target.closest(".cg"); if(kn&&g&&!g.classList.contains("op")) ckOpen(g.dataset.g); },true); $("#cf").addEventListener("input",()=>{ coDraft={name:F.name.value,phone:F.phone.value}; }); }
   $("#cf").onsubmit=async e=>{ e.preventDefault(); const f=Object.fromEntries(new FormData(e.target)); f.name=f.name.trim(); $("#sb").disabled=true; $("#err").textContent="";
-    try{ const d=await post("/api/order",{...f,addr:f.way==="Доставка"?f.addr:"",sid:SID,bonus:useBonus?1:0,coupon:coupon?coupon.code:"",items:cart.map(c=>({id:c.id,i:c.i,qty:c.qty,fl:c.fl||""}))}); ls.set("me",JSON.stringify({name:f.name,phone:f.phone,addr:f.addr})); ls.set("last",JSON.stringify(cart)); done(d,f.way); }
+    try{ const d=await post("/api/order",{...f,sid:SID,bonus:useBonus?1:0,coupon:coupon?coupon.code:"",items:cart.map(c=>({id:c.id,i:c.i,qty:c.qty,fl:c.fl||""}))}); ls.set("me",JSON.stringify({name:f.name,phone:f.phone})); ls.set("last",JSON.stringify(cart)); done(d,f.way); }
     catch(x){ $("#err").textContent=x.message; $("#sb").disabled=false; load(); }
   };
 };
@@ -785,7 +784,7 @@ async function cabinet(me){
    ${bon?`<div class="bcard"><div><b>ONE</b><b>${u.discount?`Скидка ${u.discount}%`:`${CFG.bonusPct}% с покупки`}</b></div><div class="bs"><span>Бонусы</span><strong>${fmt(u.bonus||0)}</strong></div><div><b>${esc(u.name||u.login)}</b>${crdN(u)?`<div class="bnum" translate="no">${crdN(u)}</div>`:""}</div></div><div class="bn">${crdH(u)}</div>`:(u.discount?`<div class="bn">Ваша персональная скидка: ${u.discount}%</div>`:"")}
    ${vn?"":`<h3 class="ct">Последние заказы</h3>${orders.map(ordR).join("")||'<p style="color:var(--mu)">Заказов пока нет</p>'}${orders.length>3?`<button type="button" class="btn ghost cw" id="cmore">Все заказы</button>`:""}`}
    <div class="c2">${vn?"":`<button type="button" class="btn ghost" id="cfav">Избранное</button>`}<button type="button" class="btn ghost" id="cme"${vn?" hidden":""}>Мои данные</button></div>
-   <form class="f" id="pf"${vn||(bon&&!crdN(u))?"":" hidden"}><div style="color:var(--mu)">Логин: <b style="color:var(--tx)">${esc(u.login)}</b></div><label>Имя<input name="name" value="${esc(u.name)}"></label><label>Телефон<input name="phone" type="tel" placeholder="+7 ___ ___ __ __" value="${esc(u.phone)}"></label><label>Адрес по умолчанию<input name="addr" value="${esc(u.addr)}"></label>
+   <form class="f" id="pf"${vn||(bon&&!crdN(u))?"":" hidden"}><div style="color:var(--mu)">Логин: <b style="color:var(--tx)">${esc(u.login)}</b></div><label>Имя<input name="name" value="${esc(u.name)}"></label><label>Телефон<input name="phone" type="tel" placeholder="+7 ___ ___ __ __" value="${esc(u.phone)}"></label>
     <details><summary style="cursor:pointer;color:var(--mu);padding:8px 0">Сменить пароль</summary><div class="f"><label>Старый пароль<input name="oldPassword" type="password"></label><label>Новый пароль<input name="newPassword" type="password" minlength="6"></label></div></details>
     <div class="err" id="pe"></div><button class="btn" type="submit">Сохранить</button></form>
    ${bon&&CFG.refBonus?`<div class="bn" style="margin-top:16px">Пригласите друга — получите ${fmt(CFG.refBonus)} после его первого заказа.</div><button type="button" class="btn ghost cw" id="refc">Скопировать ссылку-приглашение</button>`:""}
