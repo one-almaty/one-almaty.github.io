@@ -57,6 +57,9 @@ header b{margin-right:8px}
 .pcf{background:var(--card);border:1px solid var(--ac);border-radius:18px;padding:18px;width:100%;max-width:420px;max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:10px}.pcs{font-size:36px;font-weight:800;line-height:1}.pcp{font-size:20px;font-weight:700;color:var(--ac)}.pcl{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 0;max-height:30vh;overflow:auto}.pcl>div{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.pcl b{white-space:nowrap}.pcf .btn{width:100%;min-height:52px;font-size:17px;margin:0}
 .fst{background:transparent;border:0;color:var(--tx);font:inherit;font-weight:700;text-align:left;padding:4px 0;display:block;width:100%}.fsc{color:var(--ac);white-space:nowrap}.fsb{background:var(--bg);border:1px solid var(--ac);border-radius:12px;padding:12px;margin:6px 0 10px}.fsq{min-width:44px;font-size:17px}.fsq.z{color:var(--red)}
 .fvl label{display:grid;text-align:center}.fvl input{width:70px;text-align:center;font-size:16px}.fvl input.z{border-color:var(--red);color:var(--red)}
+.mgh{margin:20px 0 8px;font-size:18px}.mgh:first-child{margin-top:4px}
+.mg4 .mcard:not(.ord){flex-direction:row;align-items:center;min-height:64px;padding:10px 12px;font-size:15px;gap:10px}.mg4 .mcard:not(.ord) .mi{font-size:24px}.mg4 .mt{min-width:0;overflow-wrap:anywhere;line-height:1.2}.mg4 .mcard:not(.ord) .mb{position:absolute;top:-7px;right:6px}.mg4 .mcard.ord{min-height:76px;font-size:21px;padding:12px 16px}.mg4 .mcard.ord .mi{font-size:32px}
+@media(max-width:350px){.mg4{grid-template-columns:1fr 1fr}.mg4 .mcard:not(.ord){padding:10px 8px;gap:7px;font-size:14px}}
 @keyframes ordp{50%{box-shadow:0 0 22px 4px rgba(255,70,40,.75)}}
 @media(prefers-reduced-motion:reduce){.ord.hot{animation:none}}
 @media(max-width:700px){.tab.ord{order:4;flex:1 1 100%;padding:15px;font-size:19px}}
@@ -219,12 +222,15 @@ $("#pw").onkeydown=e=>{ if(e.key==="Enter") $("#lb").click(); };$("#cd").onkeydo
 $("#out").onclick=async()=>{ XA=null; await api("/api/logout").catch(()=>{}); showLogin(); };
 const ICON={slow:"🐌",buy:"🛒",dash:"📊",orders:"📦",pos:"🧾",shifts:"🕒",money:"💰",fin:"📈",xls:"📗",stock:"🗄️",inv:"🧾",pts:"📍",prods:"🛍️",users:"👥",rev:"⭐",log:"📜",mix:"🍹",design:"🎨",msg:"💬",settings:"⚙️"};
 let inMenu=false;
+/* меню админа по группам; раздел без группы попадёт в «Настройки» */
+const MGR=[["Продажи",["orders","pos","dash","users","rev","msg"]],["Склад",["stock","inv","buy","slow","pts","prods"]],["Деньги",["shifts","money","fin","xls"]],["Настройки",["settings","design","mix","log"]]];
 function badges(){ document.querySelectorAll("[data-b]").forEach(e=>{ const t=document.querySelector('.tab[data-t="'+e.dataset.b+'"] .pill'); e.innerHTML=t?t.outerHTML:""; }); }
 const MNAV=[["pos","🧾","Касса"],["orders","📦","Заказы"],["stock","🗄️","Склад"],["more","☰","Ещё"]];
 function more(){ $("#view").innerHTML='<div class="mgrid">'+[["inv","Накладные"],["pay","Моя ЗП"],["msg","Чат"]].map(([k,v])=>`<button class="mcard" data-m="${k}"><span class="mi">${ICON[k]||"💵"}</span><span>${v}</span><span class="mb" data-b="${k}"></span></button>`).join("")+'<button class="mcard" data-x="shopb"><span class="mi">🛍</span><span>Магазин</span></button><button class="mcard" data-x="tfb"><span class="mi">🔐</span><span>Двойная защита</span></button><button class="mcard" data-x="out"><span class="mi">🚪</span><span>Выйти</span></button></div>';
   document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>go(b.dataset.m)); document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>$("#"+b.dataset.x).click()); badges(); }
 function showMenu(){ try{ sessionStorage.removeItem("one_tab"); }catch(e){} nv("menu",showMenu,true); inMenu=true; tab=""; $("#back").hidden=true; $("#ttl").textContent=""; document.querySelectorAll(".tab").forEach(b=>b.classList.remove("on"));
-  $("#view").innerHTML='<h3 style="margin:4px 0 12px">Что открыть?</h3><div class="mgrid">'+TABS.admin.map(([k,v])=>`<button class="mcard${k==="orders"?" ord":""}" data-m="${k}"><span class="mi">${ICON[k]||"•"}</span><span>${v}</span><span class="mb" data-b="${k}"></span></button>`).join("")+'</div>';
+  { const all=MGR.flatMap(g=>g[1]), rest=TABS.admin.map(x=>x[0]).filter(k=>!all.includes(k)), nmT=k=>(TABS.admin.find(x=>x[0]===k)||[])[1]||k;
+  $("#view").innerHTML=MGR.map(([g,l],n)=>`<h3 class="mgh">${g}</h3><div class="mgrid mg4">${l.concat(n===3?rest:[]).map(k=>`<button class="mcard${k==="orders"?" ord":""}" data-m="${k}"><span class="mi">${ICON[k]||"•"}</span><span class="mt">${nmT(k)}</span><span class="mb" data-b="${k}"></span></button>`).join("")}</div>`).join(""); }
   document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>go(b.dataset.m)); badges(); ordCol(); buyCnt(); window.scrollTo(0,0); }
 $("#back").onclick=()=>showMenu();
 let ptsDays=7, ptsCover=14;
