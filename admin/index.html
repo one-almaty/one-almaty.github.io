@@ -410,7 +410,9 @@ async function inv(){
 async function invApi(body){ let k="",l=""; try{ k=localStorage.getItem("one_s")||""; l=localStorage.getItem("one_loc")||""; }catch(e){}
   const r=await fetch("https://tdumhwpmfqvslfgzjbni.supabase.co/functions/v1/inv",{method:"POST",headers:{"x-session":k,"x-loc":l,"content-type":"application/json"},body:JSON.stringify(body)}), j=await r.json().catch(()=>({}));
   if(!r.ok) throw new Error(j.error||"Не удалось внести накладную"); return j; }
-async function invCat(){ const [st]=await Promise.all([api("/admin/api/stock?days=30"),fvLoad()]); return st.rows.filter(x=>x.active&&fvC[x.pid]!=="Аренда").map(x=>({pid:x.pid,idx:x.idx,name:x.name,label:x.label,flavors:fsL(x).map(f=>f.n),tracked:x.stock!=null})).sort((a,b)=>a.name.localeCompare(b.name,"ru")); }
+async function invCat(){ const [st]=await Promise.all([api("/admin/api/stock?days=30"),fvLoad()]);
+  /* без списка вкусов не открываем накладную: иначе вкус нельзя выбрать, и всё молча уйдёт только в общий остаток */
+  if(!fvQ) throw new Error("Не загрузился список вкусов. Проверьте интернет и нажмите ещё раз."); return st.rows.filter(x=>x.active&&fvC[x.pid]!=="Аренда").map(x=>({pid:x.pid,idx:x.idx,name:x.name,label:x.label,flavors:fsL(x).map(f=>f.n),tracked:x.stock!=null})).sort((a,b)=>a.name.localeCompare(b.name,"ru")); }
 window.invRead=async(id,file)=>{ const r=INVR.find(x=>x.id==id), say=m=>{ const x=$("#invm"); if(x) x.textContent=m; }; if(!r) return; window.scrollTo(0,0);
   try{ say("Загружаю список товаров…"); const cat=await invCat(); const b=file||await fetch(r.file).then(x=>{ if(!x.ok) throw new Error("Фото не открылось"); return x.blob(); });
     const P=await InvRead.read(b,cat,say); say(""); if(tab!=="inv") return; invEdit(id,P,cat);
