@@ -407,14 +407,17 @@ async function inv(){
     im.onload=async()=>{ const k=Math.min(1,1800/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=im.width*k; c.height=im.height*k; c.getContext("2d").drawImage(im,0,0,c.width,c.height);
       try{ const r=await api("/admin/api/invoices","POST",{dataUrl:c.toDataURL("image/jpeg",.85)}); await inv(); await invRead(r.id,f); }catch(er){ say(er instanceof TypeError?"Нет связи. Фото не отправлено.":er.message); } }; im.src=URL.createObjectURL(f); };
 }
-async function invCat(){ const [st]=await Promise.all([api("/admin/api/stock?days=30"),fvLoad()]); return st.rows.filter(x=>x.active&&fvC[x.pid]!=="Аренда").map(x=>({pid:x.pid,idx:x.idx,name:x.name,label:x.label,flavors:fsL(x).map(f=>f.n)})).sort((a,b)=>a.name.localeCompare(b.name,"ru")); }
+async function invApi(body){ let k="",l=""; try{ k=localStorage.getItem("one_s")||""; l=localStorage.getItem("one_loc")||""; }catch(e){}
+  const r=await fetch("https://tdumhwpmfqvslfgzjbni.supabase.co/functions/v1/inv",{method:"POST",headers:{"x-session":k,"x-loc":l,"content-type":"application/json"},body:JSON.stringify(body)}), j=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(j.error||"Не удалось внести накладную"); return j; }
+async function invCat(){ const [st]=await Promise.all([api("/admin/api/stock?days=30"),fvLoad()]); return st.rows.filter(x=>x.active&&fvC[x.pid]!=="Аренда").map(x=>({pid:x.pid,idx:x.idx,name:x.name,label:x.label,flavors:fsL(x).map(f=>f.n),tracked:x.stock!=null})).sort((a,b)=>a.name.localeCompare(b.name,"ru")); }
 window.invRead=async(id,file)=>{ const r=INVR.find(x=>x.id==id), say=m=>{ const x=$("#invm"); if(x) x.textContent=m; }; if(!r) return; window.scrollTo(0,0);
   try{ say("Загружаю список товаров…"); const cat=await invCat(); const b=file||await fetch(r.file).then(x=>{ if(!x.ok) throw new Error("Фото не открылось"); return x.blob(); });
     const P=await InvRead.read(b,cat,say); say(""); if(tab!=="inv") return; invEdit(id,P,cat);
   }catch(e){ say((e instanceof TypeError?"Нет связи.":e.message)+" Можно нажать «Прочитать фото» ещё раз или заполнить вручную."); } };
 window.invRej=async id=>{ if(!confirm("Удалить накладную №"+id+"?")) return; try{ await api("/admin/api/invoices/"+id+"/reject","POST",{}); go("inv"); }catch(e){ alert(e.message); } };
 window.invEdit=async(id,P,cat)=>{ const r=INVR.find(x=>x.id==id); if(!r) return; try{ cat=cat||await invCat(); }catch(e){ alert(e.message); return; }
-  IE={r,cat,read:!!P,rows:P?P.items:[{pid:"",idx:0,fl:"",qty:0,sum:0}],un:P?P.unmatched:[],total:P?P.total||P.items.reduce((a,x)=>a+x.sum,0):0,sup:P?P.supplier:"",src:""}; if(!IE.rows.length) IE.rows=[{pid:"",idx:0,fl:"",qty:0,sum:0}];
+  IE={r,cat,read:!!P,rows:P?P.items:[{pid:"",idx:0,fl:"",qty:0,sum:0,cost:0}],un:P?P.unmatched:[],total:P?P.total||P.items.reduce((a,x)=>a+x.sum,0):0,sup:P?P.supplier:"",src:""}; if(!IE.rows.length) IE.rows=[{pid:"",idx:0,fl:"",qty:0,sum:0,cost:0}];
   const old=$("#swp"); if(old) old.remove(); const d=document.createElement("div"); d.id="swp"; d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9999;display:flex;align-items:flex-end;justify-content:center"; document.body.appendChild(d); ieDraw(); };
 const ieC=x=>IE.cat.find(c=>c.pid===x.pid&&c.idx==x.idx);
 function ieDraw(){ const d=$("#swp"), sc=d.firstChild?d.firstChild.scrollTop:0;
@@ -422,30 +425,30 @@ function ieDraw(){ const d=$("#swp"), sc=d.firstChild?d.firstChild.scrollTop:0;
   ${IE.rows.map((x,n)=>{ const c=ieC(x), bad=!c||!(x.qty>0)||(IE.read&&x.raw&&!x.sure); return `<div style="border:1px solid ${bad?"#c98a2e":"var(--line)"};border-radius:12px;padding:10px;margin-bottom:8px">${x.raw?`<div class="muted" style="font-size:13px;margin-bottom:6px;overflow-wrap:anywhere">${esc(x.raw)}</div>`:""}
    <select data-n="${n}" data-k="p" style="width:100%"><option value="">Выберите товар</option>${IE.cat.map((q,i)=>`<option value="${i}"${q===c?" selected":""}>${esc(q.name)} ${esc(q.label)}</option>`).join("")}</select>
    ${c&&(c.flavors.length||fvC[c.pid]==="Табак")?`<select data-n="${n}" data-k="f" style="width:100%;margin-top:6px"><option value="">Вкус не указан</option>${(x.fl&&!c.flavors.includes(x.fl)?[x.fl,...c.flavors]:c.flavors).map(f=>`<option${f===x.fl?" selected":""}>${esc(f)}</option>`).join("")}<option value="__new">+ Новый вкус…</option></select>`:""}
-   <div class="row" style="margin-top:6px"><label class="row muted" style="flex:1">Штук <input data-n="${n}" data-k="q" type="number" inputmode="numeric" min="1" max="9999" value="${x.qty||""}" style="width:90px"></label><button type="button" class="btn ghost sm" data-del="${n}">Убрать</button></div></div>`; }).join("")}
+   <div class="row" style="margin-top:6px;flex-wrap:wrap"><label class="row muted" style="flex:1">Штук <input data-n="${n}" data-k="q" type="number" inputmode="numeric" min="1" max="9999" value="${x.qty||""}" style="width:90px"></label><label class="row muted" style="flex:1">Цена за 1 шт, ₸ <input data-n="${n}" data-k="c" type="number" inputmode="numeric" min="0" max="9999999" value="${x.cost||""}" placeholder="—" style="width:100px"></label><button type="button" class="btn ghost sm" data-del="${n}">Убрать</button></div>${c&&!c.tracked?'<div class="muted" style="font-size:13px;margin-top:6px">У этого товара штуки не считаются. Он просто отметится «в наличии» на обеих точках.</div>':""}</div>`; }).join("")}
   <button type="button" class="btn ghost sm" id="iea">+ Добавить строку</button>
   ${IE.un.length?`<div style="color:#ffb74d;font-size:14px;margin-top:10px">Не нашёл в товарах магазина:<br>${IE.un.map((u,i)=>`${esc(u.raw)} <button type="button" class="btn ghost sm" data-un="${i}">Выбрать товар</button>`).join("<br>")}</div>`:""}
   <div style="display:grid;gap:8px;margin-top:12px"><input id="ies" placeholder="Поставщик" maxlength="60" value="${esc(IE.sup)}"><label class="muted">Сумма накладной, ₸ <input id="iet" type="number" inputmode="numeric" min="0" value="${IE.total||""}" style="width:100%"></label>
   <label class="muted">Чем оплатили <select id="iep" style="width:100%"><option value="">Выберите</option>${[["Наличные","Наличными из кассы"],["Kaspi","Kaspi"],["none","Расход не записывать (оплатил владелец или в долг)"]].map(([v,t])=>`<option value="${v}"${v===IE.src?" selected":""}>${t}</option>`).join("")}</select></label></div>
   <div id="iee" style="color:#ff8a7a;margin:8px 0"></div><div class="row"><button class="btn big2" type="submit" style="flex:1">Внести на склад: ${IE.rows.reduce((a,x)=>a+(+x.qty||0),0)} шт</button><button class="btn ghost" type="button" id="iex" style="padding:14px">Закрыть</button></div></form>`;
-  const F=d.firstChild; F.scrollTop=sc; const keep=()=>{ IE.sup=$("#ies").value; IE.total=Math.max(0,Math.round(+$("#iet").value||0)); IE.src=$("#iep").value; }, blank=()=>({pid:"",idx:0,fl:"",qty:0,sum:0});
+  const F=d.firstChild; F.scrollTop=sc; const keep=()=>{ IE.sup=$("#ies").value; IE.total=Math.max(0,Math.round(+$("#iet").value||0)); IE.src=$("#iep").value; }, blank=()=>({pid:"",idx:0,fl:"",qty:0,sum:0,cost:0});
   $("#iex").onclick=()=>d.remove(); $("#iea").onclick=()=>{ keep(); IE.rows.push(blank()); ieDraw(); };
   F.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ keep(); IE.rows.splice(+b.dataset.del,1); ieDraw(); });
-  F.querySelectorAll("[data-un]").forEach(b=>b.onclick=()=>{ keep(); const u=IE.un.splice(+b.dataset.un,1)[0]; IE.rows.push({...blank(),qty:u.qty,sum:u.sum,raw:u.raw}); ieDraw(); });
+  F.querySelectorAll("[data-un]").forEach(b=>b.onclick=()=>{ keep(); const u=IE.un.splice(+b.dataset.un,1)[0]; IE.rows.push({...blank(),qty:u.qty,sum:u.sum,cost:u.qty?Math.round(u.sum/u.qty):0,raw:u.raw}); ieDraw(); });
   F.querySelectorAll("[data-k]").forEach(i=>i.onchange=()=>{ keep(); const x=IE.rows[+i.dataset.n], k=i.dataset.k; x.sure=true;
     if(k==="p"){ const c=IE.cat[+i.value]; x.pid=i.value===""?"":c.pid; x.idx=i.value===""?0:c.idx; x.fl=""; }
     else if(k==="q") x.qty=Math.max(0,Math.min(9999,Math.round(+i.value||0)));
+    else if(k==="c") x.cost=Math.max(0,Math.min(9999999,Math.round(+i.value||0)));
     else if(i.value==="__new"){ const v=(prompt("Название нового вкуса")||"").replace(/[\n;|,]+/g," ").replace(/\s+/g," ").trim(), c=ieC(x), h=c.flavors.find(f=>f.toLowerCase()===v.toLowerCase()); if(v.length>1) x.fl=h||v; }
     else x.fl=i.value; ieDraw(); });
   F.onsubmit=async e=>{ e.preventDefault(); keep(); const say=m=>{ $("#iee").textContent=m; }, b=F.querySelector("[type=submit]");
     if(!IE.rows.length) return say("Добавьте хотя бы один товар."); if(IE.rows.some(x=>!ieC(x))) return say("В одной из строк не выбран товар. Выберите его или уберите строку."); if(IE.rows.some(x=>!(x.qty>0))) return say("В одной из строк не указано количество."); if(!IE.src) return say("Выберите, чем оплатили накладную."); if(IE.src!=="none"&&!IE.total) return say("Впишите сумму накладной.");
-    const nf=IE.rows.filter(x=>!x.fl&&ieC(x).flavors.length).length; if(!confirm((IE.un.length?"Не внесены строки, которых нет в товарах: "+IE.un.length+".\n\n":"")+(nf?"Строк без вкуса: "+nf+". Они попадут только в общий остаток.\n\n":"")+"Внести "+IE.rows.reduce((a,x)=>a+x.qty,0)+" шт на склад «"+LN[IE.r.loc]+"»?")) return; b.disabled=true;
+    const nf=IE.rows.filter(x=>!x.fl&&ieC(x).flavors.length).length, nt=IE.rows.filter(x=>!ieC(x).tracked).length; if(!confirm((IE.un.length?"Не внесены строки, которых нет в товарах: "+IE.un.length+".\n\n":"")+(nf?"Строк без вкуса: "+nf+". Они попадут только в общий остаток.\n\n":"")+(nt?"Товаров, у которых штуки не считаются: "+nt+". Они просто отметятся «в наличии».\n\n":"")+"Внести "+IE.rows.reduce((a,x)=>a+x.qty,0)+" шт на склад «"+LN[IE.r.loc]+"»?")) return; b.disabled=true;
     try{ for(const x of IE.rows){ const c=ieC(x); if(x.fl&&!c.flavors.includes(x.fl)){ const q=await fvApi({op:"new",pid:x.pid,idx:x.idx,flavor:x.fl}); x.fl=q.flavor; c.flavors.push(q.flavor); } }
-      const u="/admin/api/invoices/"+IE.r.id; await api(u+"/parse","POST",{supplier:IE.sup,total:IE.src==="none"?0:IE.total,src:IE.src==="Kaspi"?"Kaspi":"Наличные",items:IE.rows.map(x=>{ const c=ieC(x); return {pid:x.pid,idx:x.idx,qty:x.qty,name:c.name+" "+c.label+(x.fl?" · "+x.fl:"")}; })}); await api(u+"/apply","POST",{});
+      /* сервер вносит общий остаток, вкусы, цену закупки и расход за один раз; повторное нажатие ничего не добавит */
+      await invApi({op:"apply",id:IE.r.id,supplier:IE.sup,total:IE.src==="none"?0:IE.total,src:IE.src==="Kaspi"?"Kaspi":"Наличные",items:IE.rows.map(x=>{ const c=ieC(x); return {pid:x.pid,idx:x.idx,qty:x.qty,fl:x.fl||"",cost:x.cost||0,name:c.name+" "+c.label+(x.fl?" · "+x.fl:"")}; })});
     }catch(er){ say(er instanceof TypeError?"Нет связи. Закройте окно и посмотрите, внесена ли накладная, прежде чем нажимать ещё раз.":er.message); b.disabled=false; return; }
-    const g={}; IE.rows.filter(x=>x.fl).forEach(x=>{ const o=g[x.pid+"\t"+x.idx]||={pid:x.pid,idx:x.idx,it:{}}; o.it[x.fl]=(o.it[x.fl]||0)+x.qty; }); const er=[];
-    for(const o of Object.values(g)) try{ await fvApi({op:"arrive",pid:o.pid,idx:o.idx,loc:IE.r.loc,items:Object.entries(o.it).map(([flavor,n])=>({flavor,n}))}); }catch(x){ er.push(...Object.entries(o.it).map(([f,n])=>f+": +"+n)); }
-    d.remove(); if(er.length) alert("Товар внесён в общий остаток, но по вкусам не записалось. Не вносите накладную ещё раз, пусть владелец впишет вкусы вручную:\n\n"+er.join("\n")); go("inv"); };
+    d.remove(); go("inv"); };
 }
 
 /* ---- статистика ---- */

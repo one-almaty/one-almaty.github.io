@@ -8,7 +8,11 @@ const InvRead=(()=>{
   /* «Блэк Берн» и «Black Burn» сходятся по согласным */
   const bone=w=>w.replace(/ph/g,"f").replace(/ck/g,"k").replace(/c(?!h)/g,"k").replace(/w/g,"v").replace(/x/g,"ks").replace(/[aeiouy]/g,"").replace(/(.)\1+/g,"$1");
   /* доля слов названия, которые нашлись в строке */
-  const has=(name,line)=>{ const n=words(name); if(!n.length) return 0; let s=0,l=0; for(const w of n){ let b=0; for(const x of line) { b=Math.max(b,sim(w,x)); if(b<.86&&w.length>3&&x.length>3&&w[0].replace("c","k")===x[0].replace("c","k")&&bone(w).length>1&&bone(w)===bone(x)) b=.86; } if(b<.5) b=0; s+=b*w.length; l+=w.length; } return s/l; };
+  const has=(name,line)=>{ const n=words(name).filter(w=>w.length>1); if(!n.length) return 0; let s=0,l=0; for(const w of n){ let b=0; for(const x of line) { b=Math.max(b,sim(w,x)); if(b<.86&&w.length>3&&x.length>3&&w[0].replace("c","k")===x[0].replace("c","k")&&bone(w).length>1&&bone(w)===bone(x)) b=.86; } if(b<.5) b=0; s+=b*w.length; l+=w.length; } return s/l; };
+  /* варианты названия вкуса: целиком, до скобок, в скобках */
+  const fvar=f=>{ const t=String(f||""), m=/^(.*?)\s*\((.+)\)\s*$/.exec(t); return (m?[t,m[1],m[2]]:[t]).filter(x=>x.trim()); };
+  /* все слова вкуса a есть во вкусе b */
+  const inside=(a,b)=>{ const B=new Set(words(b)); return words(a).filter(w=>w.length>1).every(w=>B.has(w)); };
   const WRE=/(\d+(?:[.,]\d+)?)\s*(кг|kg|гр|г|g|gr)(?![a-zа-я])/gi;
   const wt=s=>{ const m=[...String(s||"").matchAll(WRE)]; if(!m.length) return null; const x=m[m.length-1]; return Math.round(+x[1].replace(",",".")*(/^к|^k/i.test(x[2])?1000:1)); };
   /* количество × цена = сумма: перебираем, где в «1 550 15 500» кончается одно число и начинается другое */
@@ -31,9 +35,12 @@ const InvRead=(()=>{
       const line=words(s), w=wt(s), m=money(s); let b=null;
       for(const c of cat){ const e=has(c.name,line); let k=e; if(k<.7) continue; const cw=wt(c.label); const ok=!cw||cw===w; if(w&&cw) k+=w===cw?.3:-.5; else if(cw&&!w) k-=.05; k+=Math.min(.15,words(c.name).join("").length/150); if(!b||k>b.k) b={k,c,e:ok?e:0}; }
       if(!b||b.k<.72){ if(m&&!/инн|бин|иин|тел|счет|счёт|накладн/i.test(s)) out.unmatched.push({raw:s,qty:m.q,sum:m.t}); continue; }
-      let fl="", fk=.74; for(const f of b.c.flavors||[]){ const k=has(f,line)+Math.min(.1,f.length/300); if(k>fk){ fk=k; fl=f; } }
+      /* вкус: сверяем и всё название, и часть до скобок, и перевод в скобках — «Red Orange (Красный апельсин)» найдётся по «Red Orange» */
+      let fl="", fk=.74, fr=0; const fc=[]; for(const f of b.c.flavors||[]){ let r=0,k=0; for(const v of fvar(f)){ const h=has(v,line); r=Math.max(r,h); k=Math.max(k,h+Math.min(.1,v.length/300)); } fc.push({f,r}); if(k>fk){ fk=k; fl=f; fr=r; } }
+      /* уверены, только если другой вкус не подходит так же хорошо (кроме вкуса, который весь входит в найденный: «Kiwi» внутри «Strawberry Kiwi») */
+      const fsure=!!fl&&fr>=.95&&!fc.some(x=>x.f!==fl&&x.r>=.9&&!inside(x.f,fl));
       let q=m?m.q:0; if(!m){ const u=/(\d{1,4})\s*(?:шт|уп|пач|бл)/i.exec(s.replace(WRE," ")); if(u) q=+u[1]; }
-      out.items.push({pid:b.c.pid,idx:b.c.idx,fl,qty:q,sum:m?m.t:0,raw:s,sure:!!m&&b.e>=.95&&!(b.c.flavors&&b.c.flavors.length&&fk<.95)});
+      out.items.push({pid:b.c.pid,idx:b.c.idx,fl,qty:q,sum:m?m.t:0,cost:m?Math.round(m.p):0,raw:s,sure:!!m&&b.e>=.95&&!(b.c.flavors&&b.c.flavors.length&&!fsure)});
     }
     return out;
   }
