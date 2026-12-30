@@ -389,6 +389,12 @@ input[type=checkbox]{width:22px!important;height:22px;flex:none;accent-color:var
 @media (max-width:640px){.chip.mxd{display:none}.addr{margin-top:4px}}
 .price,.grid:not(.fl) .price{color:var(--tx)!important}
 .mor{border:1px solid var(--line);border-radius:10px;margin-top:12px;padding:0 14px}.mor>summary{cursor:pointer;padding:14px 0;font-weight:700;list-style:none;display:flex;justify-content:space-between}.mor>summary::-webkit-details-marker{display:none}.mor>summary::after{content:"+";color:var(--mu);font-size:20px;line-height:1}.mor[open]>summary::after{content:"−"}.mor>div{padding-bottom:14px}
+/* вкусы плиткой по 3 в ряд */
+.flgo:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.flgo>span{grid-column:1/-1}@media (min-width:641px){.flgo:not([hidden]){grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}}
+.flgo .flw{position:relative;display:block;min-width:0}.flgo .flr{box-sizing:border-box;flex-direction:column;align-items:stretch;gap:6px;width:100%;height:100%;min-height:84px;padding:9px 8px 24px 9px;border:1px solid var(--line)!important;border-radius:10px!important;background:rgba(255,255,255,.035)}
+.flgo .flr>span{flex:1}.flgo .flr b{font-size:14.5px;line-height:1.22;hyphens:auto;overflow-wrap:anywhere}.flgo .flr small{overflow-wrap:anywhere;font-size:12.5px;line-height:1.28;margin-top:3px}
+.flgo .flr i{position:absolute;right:8px;bottom:3px;font-size:23px;line-height:24px;padding:0 1px}.flgo .flr.in{background:rgba(232,101,31,.16);border-color:rgb(232,101,31)!important}.flgo .flr.in{padding-bottom:40px}.flgo .flr.in i{bottom:7px;min-width:34px;padding:0 6px;font-size:15px;line-height:28px;border-radius:14px}
+.flgo .flm{position:absolute;left:5px;bottom:4px;z-index:1;width:38px;height:36px;border-radius:9px;background:rgba(0,0,0,.35);font-size:20px}@media (max-width:350px){.flgo .flm{width:32px}.flgo .flr.in i{right:5px;padding:0 4px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -592,7 +598,7 @@ window.add=(id,i,qty,fl)=>{ const p=find(id); if(i==null) i=firstIn(p); if(qty==
 /* что за вкус внутри, если по названию не понять. Только показ: название в остатках не меняется */
 const FLV={"BerryMix":"малина, ежевика, черника","Love 66":"маракуйя, арбуз, дыня, мята","Miyagi":"киви, ягоды, мята","Punk Man":"черника, клубника, малина","Манго-слинг":"манго, лимонад, пряности, мята","Киви-смузи":"киви, яблоко, мята"}, flT=f=>f+(FLV[f]?" "+FLV[f]:"");
 const flSub=x=>{ const w=x.split(' '); return w.length>1&&w.every(y=>/^[а-яё-]+$/i.test(y)&&y.length>2&&!/(ый|ий|ая|яя|ое|ее|ые|ие)$/i.test(y)&&!/^(смузи|сорбет|кола|лимонад|газировка|конфета|чай|гам|микс)$/i.test(y))?w.join(', ').toLowerCase():x; };
-const flRow=(f,act)=>{ const m=/^(.+?)\s*\((.+)\)$/.exec(f)||(FLV[f]?[0,f,FLV[f]]:null); return `<div class="flw"><button type="button" class="flm" onclick="flLess(this)" aria-label="Убрать одну" hidden>−</button><button class="flr" data-f="${esc(f)}" onclick="${act}"><span><b>${esc(m?m[1]:f)}</b>${m?`<small>${esc(flSub(m[2]))}</small>`:""}</span><i aria-hidden="true">+</i></button></div>`; };
+const flRow=(f,act)=>{ const m=/^(.+?)\s*\((.+)\)$/.exec(f)||(FLV[f]?[0,f,FLV[f]]:null); return `<div class="flw"><button type="button" class="flm" onclick="flLess(this)" aria-label="Убрать одну" hidden>−</button><button class="flr" data-f="${esc(f)}" onclick="${act}"><span><b lang="ru">${esc(m?m[1]:f)}</b>${m?`<small>${esc(flSub(m[2]))}</small>`:""}</span><i aria-hidden="true">+</i></button></div>`; };
 window.flLess=b=>{ const g=b.closest(".flgo"), f=b.parentNode.querySelector(".flr").dataset.f, k=cart.findIndex(x=>x.id===g.dataset.p&&x.i===+g.dataset.i&&(x.fl||"")===f); if(k<0) return; if(cart[k].qty<=1) cart.splice(k,1); else cart[k].qty--; saveCart(); drawCart(); };
 /* отметка на вкусе: сколько его уже в корзине */
 const flMark=()=>{ document.querySelectorAll('.flgo[data-p]').forEach(g=>g.querySelectorAll('.flr').forEach(r=>{ const c=cart.find(x=>x.id===g.dataset.p&&x.i===+g.dataset.i&&(x.fl||'')===r.dataset.f), n=c?c.qty:0; r.classList.toggle('in',n>0); r.querySelector('i').textContent=n?'✓ '+n:'+'; r.previousElementSibling.hidden=!n; })); { const g=$("#goc"), n=cart.reduce((a,c)=>a+c.qty,0); if(g){ g.hidden=!n; g.innerHTML=`<span>В корзину</span><b>${n} · ${fmt(total())}</b>`; } } };
