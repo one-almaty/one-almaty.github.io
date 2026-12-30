@@ -541,10 +541,10 @@ const ST_L={light:"лёгкий",medium:"средний",strong:"крепкий"
 const num = v => Math.min(9999, Math.max(1, Math.floor(+v) || 1));
 
 /* фото без белого фона: если у товара прежнее фото, берём вырезанное из /ph; новое фото из админки показываем как есть */
-const PHN="p-adalya p-calaud p-jent p-jentcigar p-musthave p-overdose p-sarctic p-sblack p-stove p2-bb p2-bbhit p2-hell p2-mppers p2-smokelab p2-tearush p4-brushf p4-cocoloss p4-cyber p4-flask p4-foil p4-mpdisp p4-nozzle p4-sclassic vkuss-my051wb9 p2-cocoloco hskills-my052ry7 p2-coolmp p4-fresh p-gas p4-brushc".split(" ");
+const PHN="p-adalya p-calaud p-jent p-jentcigar p-musthave p-overdose p-sarctic p-sblack p-stove p2-bb p2-bbhit p2-hell p2-mppers p2-smokelab p2-tearush p4-brushf p4-cocoloss p4-cyber p4-flask p4-foil p4-mpdisp p4-nozzle p4-sclassic vkuss-my051wb9 p2-cocoloco hskills-my052ry7 p2-coolmp p4-fresh p-gas p4-brushc hell-myas6kuu".split(" ");
 const phN=p=>{ const m=/\/([^\/?]+)\.\w+(?:\?.*)?$/.exec(p.photo||""); return m&&PHN.includes(m[1])?m[1]:""; };
 window.phErr=e=>{ e.onerror=null; e.className="pic"; e.src=e.dataset.o; };
-const art = p => p.photo ? (n=>n?`<img class="${/hell/.test(n)?"pic":"cut"}" src="/ph/${n}.webp" data-o="${esc(p.photo)}" onerror="phErr(this)" alt="${esc(p.n)}" loading="lazy">`:`<img class="pic" src="${esc(p.photo)}" alt="${esc(p.n)}" loading="lazy">`)(phN(p)) :
+const art = p => p.photo ? (n=>n?`<img class="cut" src="/ph/${n}.webp" data-o="${esc(p.photo)}" onerror="phErr(this)" alt="${esc(p.n)}" loading="lazy">`:`<img class="pic" src="${esc(p.photo)}" alt="${esc(p.n)}" loading="lazy">`)(phN(p)) :
   p.c==="Табак" ? `<svg viewBox="0 0 200 110"><ellipse cx="100" cy="98" rx="48" ry="7" fill="#000" opacity=".35"/><rect x="60" y="22" width="80" height="72" rx="9" fill="#2a2420"/><rect x="60" y="42" width="80" height="34" fill="${esc(p.col)}"/><rect x="56" y="14" width="88" height="14" rx="6" fill="#3a322c"/><circle cx="100" cy="59" r="8" fill="#fff" opacity=".85"/></svg>` :
   p.c==="Уголь" ? `<svg viewBox="0 0 200 110"><rect x="62" y="30" width="34" height="34" rx="6" fill="#3a3632" transform="rotate(-8 79 47)"/><rect x="100" y="38" width="34" height="34" rx="6" fill="#2a2724" transform="rotate(6 117 55)"/><rect x="82" y="58" width="34" height="34" rx="6" fill="#46403a"/></svg>` :
   `<svg viewBox="0 0 200 110"><rect x="92" y="10" width="16" height="64" rx="6" fill="#6b7a87"/><ellipse cx="100" cy="86" rx="34" ry="14" fill="#4a5864"/></svg>`;
