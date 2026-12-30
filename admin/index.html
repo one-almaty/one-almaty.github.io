@@ -60,6 +60,9 @@ header b{margin-right:8px}
 .mgh{margin:20px 0 8px;font-size:18px}.mgh:first-child{margin-top:4px}
 .mg4 .mcard:not(.ord){flex-direction:row;align-items:center;min-height:64px;padding:10px 12px;font-size:15px;gap:10px}.mg4 .mcard:not(.ord) .mi{font-size:24px}.mg4 .mt{min-width:0;overflow-wrap:anywhere;line-height:1.2}.mg4 .mcard:not(.ord) .mb{position:absolute;top:-7px;right:6px}.mg4 .mcard.ord{min-height:76px;font-size:21px;padding:12px 16px}.mg4 .mcard.ord .mi{font-size:32px}
 @media(max-width:350px){.mg4{grid-template-columns:1fr 1fr}.mg4 .mcard:not(.ord){padding:10px 8px;gap:7px;font-size:14px}}
+/* длинные названия не рвутся посреди слова */
+@media(max-width:430px){.mg4 .mcard[data-m="users"],.mg4 .mcard[data-m="msg"]{font-size:13.5px;padding:10px 8px;gap:8px}}
+@media(max-width:350px){.mg4 .mcard[data-m="users"],.mg4 .mcard[data-m="msg"]{font-size:12px;gap:5px}}
 @keyframes ordp{50%{box-shadow:0 0 22px 4px rgba(255,70,40,.75)}}
 @media(prefers-reduced-motion:reduce){.ord.hot{animation:none}}
 @media(max-width:700px){.tab.ord{order:4;flex:1 1 100%;padding:15px;font-size:19px}}
@@ -183,7 +186,7 @@ const api0 = async (url, method="GET", body) => {
   if(r.status===401 && !url.includes("login")){ showLogin(); throw new Error("auth"); }
   const d = await r.json().catch(()=>({})); if(!r.ok){ const er=new Error(d.error||"Ошибка"); er.d=d; throw er; } if(url==="/admin/api/orders"&&Array.isArray(d)) d.forEach(o=>{ o.note=String(o.note||"").replace(/ ?#k[a-z0-9]{8}$/,""); }); return d;
 };
-const TABS={admin:[["dash","Статистика"],["orders","Заказы"],["buy","Подсказка на закуп"],["slow","Залежалось"],["pos","Касса"],["shifts","Смены"],["cam","Проверить по камере"],["money","Деньги"],["fin","Финансы"],["xls","Архив Excel"],["stock","Склад"],["wait","Ждут вкусы"],["inv","Накладные"],["pts","Точки и закупки"],["prods","Товары"],["users","Клиенты"],["rev","Отзывы"],["log","Журнал"],["mix","Миксология"],["design","Дизайн"],["msg","Чат"],["settings","Настройки"]],manager:[["pos","Касса"],["pay","Моя ЗП"],["stock","Склад"],["inv","Накладные"],["orders","Заказы"],["msg","Чат"]]};
+const TABS={admin:[["dash","Статистика"],["orders","Заказы"],["buy","Подсказка на закуп"],["slow","Залежалось"],["pos","Касса"],["shifts","Смены"],["cam","Проверить по камере"],["money","Деньги"],["fin","Финансы"],["xls","Архив Excel"],["stock","Склад"],["wait","Ждут вкусы"],["inv","Накладные"],["pts","Точки и закупки"],["prods","Товары"],["users","Пользователи"],["rev","Отзывы"],["log","Журнал"],["mix","Миксология"],["design","Дизайн"],["msg","Сообщения менеджерам"],["settings","Настройки"]],manager:[["pos","Касса"],["pay","Моя ЗП"],["stock","Склад"],["inv","Накладные"],["orders","Заказы"],["msg","Сообщения"]]};
 /* кнопка «Назад» телефона: предыдущий раздел или окно; из приложения выходит только с первой страницы */
 const NV={st:[],cur:null};
 function nv(k,fn,root){ if(NV.cur&&NV.cur.k===k){ NV.cur.fn=fn; } else if(root){ NV.st=[]; NV.cur={k,fn}; } else { const t=NV.st[NV.st.length-1]; if(t&&t.k===k) NV.st.pop(); else if(NV.cur) NV.st.push(NV.cur); NV.cur={k,fn}; } nvUp(); }
@@ -195,7 +198,7 @@ function nvUp(){ if(nvQ) return; nvQ=1; queueMicrotask(()=>{ nvQ=0; nvSync(); })
 window.addEventListener("popstate",()=>{ if(nvW){ clearTimeout(nvW); nvW=0; nvSync(); return; } for(let g=50;g--&&nvN()>nvD();){ const L=nvL(), l=L.find(x=>x[0]); if(!l) break; if(l===L[L.length-1]&&!prLeave()){ nvUp(); break; } l[1](); } });
 new MutationObserver(nvUp).observe(document.body,{childList:true});
 let posOpen=false, tab="orders", days=7, ME=null, lastNew=-1;
-async function poll(){ try{ const r=await api("/admin/api/pending"); const bt=document.querySelector('.tab[data-t="orders"]'); { const n=ME&&ME.role==="manager"?+r.open||0:+r.new||0; if(bt) bt.innerHTML="Заказы"+(n?` <span class="pill new">${n}</span>`:""); const h=document.querySelector('#mnav [data-n="orders"]'); if(h) h.classList.toggle("hot",n>0); } const mt=document.querySelector('.tab[data-t="msg"]'); if(mt) mt.innerHTML="Чат"+(r.notices?` <span class="pill new">${r.notices}</span>`:""); const st=document.querySelector('.tab[data-t="stock"]'); if(st) st.innerHTML="Склад"+(r.notify?` <span class="pill new">${r.notify}</span>`:""); const sf=document.querySelector('.tab[data-t="shifts"]'); if(sf) sf.innerHTML="Смены"+(r.bad?` <span class="pill cancelled">${r.bad}</span>`:""); const rv=document.querySelector('.tab[data-t="rev"]'); if(rv) rv.innerHTML="Отзывы"+(r.reviews?` <span class="pill new">${r.reviews}</span>`:""); document.title=(r.new?"("+r.new+") ":"")+"ONE — админка";
+async function poll(){ try{ const r=await api("/admin/api/pending"); const bt=document.querySelector('.tab[data-t="orders"]'); { const n=ME&&ME.role==="manager"?+r.open||0:+r.new||0; if(bt) bt.innerHTML="Заказы"+(n?` <span class="pill new">${n}</span>`:""); const h=document.querySelector('#mnav [data-n="orders"]'); if(h) h.classList.toggle("hot",n>0); } const mt=document.querySelector('.tab[data-t="msg"]'); if(mt) mt.innerHTML=(ME&&ME.role==="admin"?"Сообщения менеджерам":"Сообщения")+(r.notices?` <span class="pill new">${r.notices}</span>`:""); const st=document.querySelector('.tab[data-t="stock"]'); if(st) st.innerHTML="Склад"+(r.notify?` <span class="pill new">${r.notify}</span>`:""); const sf=document.querySelector('.tab[data-t="shifts"]'); if(sf) sf.innerHTML="Смены"+(r.bad?` <span class="pill cancelled">${r.bad}</span>`:""); const rv=document.querySelector('.tab[data-t="rev"]'); if(rv) rv.innerHTML="Отзывы"+(r.reviews?` <span class="pill new">${r.reviews}</span>`:""); document.title=(r.new?"("+r.new+") ":"")+"ONE — админка";
   if(lastNew>=0 && r.new>lastNew){ try{ navigator.vibrate&&navigator.vibrate([200,100,200]); const c=new (window.AudioContext||window.webkitAudioContext)(), o=c.createOscillator(), g=c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value=880; g.gain.value=.15; o.start(); o.stop(c.currentTime+.25); }catch(e){} if(tab==="orders"&&$("#olist")) ordRe(); }
   lastNew=r.new; ARR=r.notify||0; arrShow(); posWatch(r.shift); }catch(e){} }
 { const _p=poll; poll=async function(){ await _p(); badges(); ordCol(); }; }
@@ -228,7 +231,7 @@ let inMenu=false;
 const MGR=[["Продажи",["orders","pos","dash","users","rev","msg"]],["Склад",["stock","wait","inv","buy","slow","pts","prods"]],["Деньги",["shifts","cam","money","fin","xls"]],["Настройки",["settings","design","mix","log"]]];
 function badges(){ document.querySelectorAll("[data-b]").forEach(e=>{ const t=document.querySelector('.tab[data-t="'+e.dataset.b+'"] .pill'); e.innerHTML=t?t.outerHTML:""; }); }
 const MNAV=[["pos","🧾","Касса"],["orders","📦","Заказы"],["stock","🗄️","Склад"],["more","☰","Ещё"]];
-function more(){ $("#view").innerHTML='<div class="mgrid">'+[["inv","Накладные"],["pay","Моя ЗП"],["msg","Чат"]].map(([k,v])=>`<button class="mcard" data-m="${k}"><span class="mi">${ICON[k]||"💵"}</span><span>${v}</span><span class="mb" data-b="${k}"></span></button>`).join("")+'<button class="mcard" data-x="shopb"><span class="mi">🛍</span><span>Магазин</span></button><button class="mcard" data-x="tfb"><span class="mi">🔐</span><span>Двойная защита</span></button><button class="mcard" data-x="out"><span class="mi">🚪</span><span>Выйти</span></button></div>';
+function more(){ $("#view").innerHTML='<div class="mgrid">'+[["inv","Накладные"],["pay","Моя ЗП"],["msg","Сообщения"]].map(([k,v])=>`<button class="mcard" data-m="${k}"><span class="mi">${ICON[k]||"💵"}</span><span>${v}</span><span class="mb" data-b="${k}"></span></button>`).join("")+'<button class="mcard" data-x="shopb"><span class="mi">🛍</span><span>Магазин</span></button><button class="mcard" data-x="tfb"><span class="mi">🔐</span><span>Двойная защита</span></button><button class="mcard" data-x="out"><span class="mi">🚪</span><span>Выйти</span></button></div>';
   document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>go(b.dataset.m)); document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>$("#"+b.dataset.x).click()); badges(); }
 function showMenu(){ if(!prLeave()) return; try{ sessionStorage.removeItem("one_tab"); }catch(e){} nv("menu",showMenu,true); inMenu=true; tab=""; $("#back").hidden=true; $("#ttl").textContent=""; document.querySelectorAll(".tab").forEach(b=>b.classList.remove("on"));
   { const all=MGR.flatMap(g=>g[1]), rest=TABS.admin.map(x=>x[0]).filter(k=>!all.includes(k)), nmT=k=>(TABS.admin.find(x=>x[0]===k)||[])[1]||k;
@@ -259,17 +262,16 @@ async function go(t){ if(!prLeave()) return; if(TR) t="pos"; nv("t:"+t,()=>go(t)
 
 /* ---- учебная касса: тот же экран, но сервер ненастоящий. Склад, деньги и бонусы не трогает ---- */
 let TR=null, trFetch=null;
-const trK=()=>"one_tr_"+((ME&&ME.login)||""), trLS=k=>TR?"tr_"+k:k;
-const TRPH="8 700 000 00 00", TRST=[["open","Откройте смену"],["kaspi","Продайте любой товар за Kaspi"],["cash","Продайте любой товар за наличные"],["fl","Продайте табак и выберите вкус"],["two","Продайте два разных товара одним чеком"],["card","Начислите бонусы: в окне «Проверьте продажу» впишите номер "+TRPH],["undo","Отмените продажу кнопкой «Отменить»"],["exp","Запишите расход, например «Хозрасходы» 1 000"],["close","Закройте смену и впишите, сколько наличных должно быть"]];
+const trK=()=>"one_tr2_"+((ME&&ME.login)||""), trLS=k=>TR?"tr_"+k:k;
+const TRPH="+7 700 000 00 00", TRST=[["open","Откройте смену"],["kaspi","Продайте любой товар за Kaspi"],["cash","Продайте любой товар за наличные"],["fl","Продайте табак и выберите вкус"],["two","Продайте два разных товара одним чеком"],["card","Начислите бонусы: в окне «Проверьте продажу» впишите любой номер, например "+TRPH],["undo","Отмените продажу кнопкой «Отменить»"],["exp","Запишите расход, например «Хозрасходы» 1 000"],["close","Закройте смену: введите, сколько наличных в кассе"]];
 const trSave=()=>{ try{ localStorage.setItem(trK(),JSON.stringify(TR.s)); }catch(e){} };
-const trCash=()=>{ const s=TR.s; return s.start+s.sales.reduce((a,x)=>a+x.cash,0)-s.exp.filter(e=>e.src==="Наличные").reduce((a,e)=>a+e.amount,0); };
 const trLeft=()=>TRST.filter(x=>!TR.s.done[x[0]]).length;
 function trDone(k){ if(TR.s.done[k]) return; TR.s.done[k]=1; trSave(); trDraw(); trSend(); }
 async function trSend(){ if(!TR||trLeft()||TR.sent) return; TR.sent=1; try{ await api("/admin/api/training","POST",{}); trDraw(); }catch(e){ TR.sent=0; } }
 function trDraw(){ let b=$("#trb"); if(!b){ b=document.createElement("div"); b.id="trb"; b.textContent="🎓 УЧЕБНАЯ КАССА · не настоящая"; document.body.appendChild(b); document.body.classList.add("trn"); }
   let p=$("#trp"); if(!p){ p=document.createElement("div"); p.id="trp"; $("#view").before(p); }
   const n=trLeft(), nx=TRST.find(x=>!TR.s.done[x[0]]), s=TR.s;
-  p.innerHTML=`<div class="card" style="border-color:#7a4fe0">${n?`<h3 style="margin:0 0 4px">Задание ${TRST.length-n+1} из ${TRST.length}</h3><div style="font-size:18px;font-weight:700">${esc(nx[1])}</div>${nx[0]==="close"?`<div style="margin-top:6px">Как считать: на начало было ${fmt(s.start)}. Прибавьте продажи за наличные, отнимите расходы наличными.${s.shift?`<br>${s.sales.filter(x=>x.cash).map(x=>"+ "+fmt(x.cash)).join("<br>")}${s.exp.filter(e=>e.src==="Наличные").map(e=>"<br>− "+fmt(e.amount)+" "+esc(e.note)).join("")}`:"<br>Сначала снова откройте смену."}</div>`:""}`
+  p.innerHTML=`<div class="card" style="border-color:#7a4fe0">${n?`<h3 style="margin:0 0 4px">Задание ${TRST.length-n+1} из ${TRST.length}</h3><div style="font-size:18px;font-weight:700">${esc(nx[1])}</div>${nx[0]==="close"&&!s.shift?`<div style="margin-top:6px">Сначала снова откройте смену.</div>`:""}`
     :`<h3 style="margin:0 0 4px">✓ Все задания пройдены</h3><div>Скажите владельцу. Он подтвердит, и откроется настоящая касса. А пока можно тренироваться дальше.</div>`}
    ${s.msg?`<div style="margin-top:8px;font-weight:700;color:#ffb04a">${esc(s.msg)}</div>`:""}
    <details style="margin-top:8px"><summary class="muted">Все задания</summary>${TRST.map(x=>`<div style="padding:4px 0">${s.done[x[0]]?"✅":"⬜"} ${esc(x[1])}</div>`).join("")}<button class="btn ghost sm" style="margin-top:6px" onclick="trReset()">Начать заново</button></details></div>`; }
@@ -284,8 +286,8 @@ async function trApi(u,o){ const url=typeof u==="string"?u:(u&&u.url)||"", m=((o
     return trOk(TR.pos.map(x=>({...x,o:x.o.map(y=>{ const k=x.id+":"+y.i, st=y.stock==null?null:Math.max(0,(s.set[k]??Math.max(5,y.stock))-(s.sold[k]||0)); return {...y,stock:st,s:st==null||st>0?1:0}; })}))); }
   if(p==="/admin/api/shift"){ if(m==="GET") return trOk({open:s.shift?{blind:true,open:true,shift:s.shift,expenseList:s.exp}:null});
     if(b.action==="open"){ s.shift={id:1,open_ts:Date.now(),open_by:ME.login}; s.start=20000; s.sales=[]; s.exp=[]; s.msg=""; trSave(); trDone("open"); trDraw(); return trOk({ok:1}); }
-    if(!s.shift) return trNo("Нет открытой смены"); const need=trCash(), d=(+b.counted||0)-need; s.shift=null; s.msg=d?`Касса не сошлась. Должно быть ${fmt(need)}, вы вписали ${fmt(+b.counted||0)}. Откройте смену и попробуйте ещё раз.`:""; trSave(); if(!d) trDone("close"); trDraw(); return trOk({ok:1,blind:true,excel:null}); }
-  if(p==="/admin/api/client") return trOk({pct:TR.pct,max:TR.max,list:String(b.phone||"").replace(/\D/g,"").slice(-10)==="7000000000"?[{id:1,name:"Учебный клиент",bonus:s.bonus}]:[]});
+    if(!s.shift) return trNo("Нет открытой смены"); s.shift=null; s.msg=""; trSave(); trDone("close"); trDraw(); return trOk({ok:1,blind:true,excel:null}); }
+  if(p==="/admin/api/client") return trOk({pct:TR.pct,max:TR.max,list:String(b.phone||"").replace(/\D/g,"").length>=10?[{id:1,name:"Учебный клиент",bonus:s.bonus}]:[]});
   if(p==="/admin/api/sale"){ if(!s.shift) return trNo("Сначала откройте смену"); let sum=0; const at=[], need={};
     for(const it of b.items||[]){ const x=(TR.pos||[]).find(z=>z.id===it.id), y=x&&x.o.find(z=>z.i===it.i); if(!y) return trNo("Товар не найден"); sum+=y.r*it.qty; at.push(x); need[it.id+":"+it.i]=(need[it.id+":"+it.i]||0)+it.qty; }
     const t0=Math.max(0,sum-(+b.discount||0)), bu=b.cust?Math.max(0,+b.bonus||0):0, tot=t0-bu, be=b.cust?Math.floor(tot*TR.pct/100):0, id=(s.n=(s.n||0)+1), sp=b.split||{};
@@ -511,7 +513,7 @@ function drawOrders(){
   const adm=ME&&ME.role==="admin", lv=o=>o.live!==0; if(!adm&&osrc==="arc") osrc="web";
   const ofS=k=>_orders.filter(o=>k==="arc"?!lv(o):lv(o)&&(o.way==="В магазине")===(k==="pos")), src=ofS(osrc), arc=osrc==="arc";
   $("#osrc").innerHTML=[["web","🛍 С сайта"],["pos","🏪 С кассы"],...(adm?[["arc","🗂 Архив"]]:[])].map(([k,v])=>`<button class="btn ${k===osrc?"":"ghost"}" style="flex:1;padding:12px 4px;font-size:${adm?14:16}px" onclick="osrc='${k}';ofilter='';drawOrders()">${v} <span style="opacity:.7">${ofS(k).length}</span></button>`).join("");
-  const cnt=k=>k?src.filter(o=>o.status===k).length:src.length, qv=oq.replace("№","").trim().toLowerCase(), digits=qv.replace(/\D/g,""), d7=digits[0]==="8"?"7"+digits.slice(1):digits, ph7=o=>String(o.phone).replace(/\D/g,"").replace(/^8(?=\d{10}$)/,"7");
+  const cnt=k=>k?src.filter(o=>o.status===k).length:src.length, qv=oq.replace("№","").trim().toLowerCase(), digits=qv.replace(/\D/g,""), d7=digits[0]==="8"?"7"+digits.slice(1):digits, ph7=o=>String(o.phone).replace(/\D/g,"").replace(/^8(?=\d{10}$)/,"7").replace(/^(\d{10})$/,"7$1");
   $("#ofl").hidden=osrc==="pos"; $("#ofl").innerHTML=[["","Все"],...Object.entries(ST).filter(([k])=>arc?k==="delivered"||k==="cancelled":k!=="cancelled").map(([k,v])=>[k,k==="delivered"?"Выдан":v])].map(([k,v])=>`<button class="btn ${k===ofilter?"":"ghost"} sm" onclick="ofilter='${k}';drawOrders()">${v} <span style="opacity:.7">${cnt(k)}</span></button>`).join("");
   const list=(qv?_orders:src).filter(o=>(qv||!ofilter||o.status===ofilter)&&(!qv||o.code.includes(qv)||(/^[\d\s-]+$/.test(qv)&&digits&&o.code.includes(digits))||(qv.length>=3&&!/^[\d\s+()-]+$/.test(qv)&&o.items.some(i=>Find.match(qv,i.name+" "+i.label+" "+(i.fl||""))===2))||Find.match(qv,(o.name||"")+" "+(o.venue_name||""))===2||(digits.length>=3&&(ph7(o).startsWith(d7)||ph7(o).includes(digits)))));
   $("#olist").innerHTML=list.map(o=>{ const pick=o.way==="Самовывоз", shop=o.way==="В магазине", op=ordOpen.has(o.id)||(qv&&list.length<3), acts=(NEXT[o.status]||[]).map(([st,t,c])=>st==="confirmed"&&!shop&&String(o.phone||"").replace(/\D/g,"").length>9?`<a class="${c} sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/${waNum(o.phone)}?text=${encodeURIComponent(waMsg({...o,status:"confirmed"}))}" onclick="return waDone(${o.id})">✓ Собрано, написать клиенту</a>`:`<button class="${c} sm" onclick="setSt(${o.id},'${st}')">${st==="delivered"&&pick?"✓ Забрали (выдан клиенту)":t}</button>`).join("");
@@ -614,19 +616,21 @@ window.posNum=async k=>{ const v=prompt("Сколько штук?",posCart[k].qt
 window.posAskPay=(pay,rows,sum)=>{ const old=$("#pcf"); if(old) old.remove(); const d=document.createElement("div"), ic={"Kaspi":"📲","Наличные":"💵","Карта":"💳","Смешанная":"➗"}; d.id="pcf"; d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:80;display:flex;align-items:center;justify-content:center;padding:14px";
   d.innerHTML=`<div class="pcf" role="dialog" aria-modal="true" aria-labelledby="pcft"><div class="muted" id="pcft">Проверьте продажу</div><div class="pcs">${fmt(sum)}</div><div class="pcp">${ic[pay]||""} ${esc(pay==="Смешанная"?"Частями":pay)}</div><div class="pcl">${rows.map(r=>`<div><span>${esc(r.p.name)} ${esc(r.o.l)}${r.c.fl||r.c.nf?" · "+esc(r.c.fl||r.c.nf):""}</span><b>× ${r.c.qty}</b></div>`).join("")}${+posKeep.dis?`<div><span>Скидка</span><b>−${fmt(+posKeep.dis)}</b></div>`:""}</div><div id="cub"></div><button class="btn big2" id="pcy" disabled>✓ Да, продано</button><button class="btn ghost" id="pcn">Назад</button><button class="btn askb" type="button" onclick="askBox()">🙋 На что был спрос?</button></div>`;
   document.body.appendChild(d); CU={q:posKeep.tel||"",l:null,u:null,use:0,msg:"",sum,mix:pay==="Смешанная"}; cuDraw(); if(CU.q) cuFind(); nvUp(); d.firstChild.style.pointerEvents="none"; setTimeout(()=>{ const y=$("#pcy"); if(y) y.disabled=false; d.firstChild.style.pointerEvents=""; },400);
-  $("#pcn").onclick=()=>d.remove(); $("#pcy").onclick=()=>{ if(CU.busy) return; if(CU.q.replace(/\D/g,"")&&!CU.u&&!confirm("Клиент не найден, бонусы не начислятся.\n\nЗаписать продажу без клиента?")) return; const c=CU.u?{cust:CU.u.id,bonus:CU.use?cuMax():0}:null; d.remove(); posSell(pay,null,1,c); }; };
+  $("#pcn").onclick=()=>d.remove(); $("#pcy").onclick=()=>{ if(CU.busy) return; if(telN(CU.q)&&!CU.u&&!confirm("Клиент не найден, бонусы не начислятся.\n\nЗаписать продажу без клиента?")) return; const c=CU.u?{cust:CU.u.id,bonus:CU.use?cuMax():0}:null; d.remove(); posSell(pay,null,1,c); }; };
+/* пустой «+7» считаем пустым полем */
+const telN=v=>String(v||"").replace(/\D/g,"").length>1;
 /* бонусная карта: номер клиента необязателен, начисляет и списывает сервер */
 let CU={}; const cuMax=()=>CU.u&&CU.u.ok!==0?Math.max(0,Math.min(CU.u.bonus,Math.floor(CU.sum*CU.max/100))):0;
 function cuDraw(){ const e=$("#cub"); if(!e) return; const u=CU.u, mx=cuMax(), us=CU.use?mx:0, foc=document.activeElement&&document.activeElement.id==="cuq";
   e.innerHTML=u?`<div class="cub"><div class="row"><b style="flex:1">🎁 ${esc(u.name)}</b><button class="btn ghost sm" type="button" id="cux">Убрать</button></div><div class="muted">Бонусов: ${fmt(u.bonus)} · начислим ${fmt(Math.floor((CU.sum-us)*CU.pct/100))}</div>${u.ok===0?`<div class="muted" style="color:#ffb04a">Номер не подтверждён: бонусы копятся, но списать их нельзя. Клиенту: в приложении открыть «Кабинет» и нажать «Подтвердить в Telegram».</div>`:""}${CU.prev?`<div style="margin-top:6px;font-size:14px"><span class="muted">Прошлый раз, ${dt(CU.prev.ts)}:</span><br>${CU.prev.items.map(pvLine).join("<br>")}</div>`:""}${mx>0?(CU.mix?`<div class="muted">При оплате частями бонусы только начисляются.</div>`:`<button class="btn ${us?"":"ghost"}" type="button" id="cus" style="width:100%;margin-top:8px">${us?"✓ Списываем "+fmt(us):"Списать "+fmt(mx)}</button>`):""}</div>`
    :CU.l&&CU.l.length>1?`<div class="cub"><b>Чей это номер?</b>${CU.l.map((x,i)=>`<button class="btn ghost" type="button" data-cu="${i}" style="width:100%;margin-top:6px">${esc(x.name)} · ${fmt(x.bonus)}</button>`).join("")}</div>`
-   :`<div class="cub"><label for="cuq">🎁 Номер клиента <span class="muted">(если есть карта)</span></label><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="cuq" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="8 7__ ___ __ __" value="${esc(CU.q)}" style="flex:1;min-width:0"><button class="btn ghost" type="button" id="cuf">Найти</button></div>${CU.msg?`<div style="margin-top:6px;color:#ffb04a">${esc(CU.msg)}</div>`:""}</div>`;
+   :`<div class="cub"><label for="cuq">🎁 Номер клиента <span class="muted">(если есть карта)</span></label><div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="cuq" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="+7 ___ ___ __ __" value="${esc(CU.q||"+7 ")}" style="flex:1;min-width:0"><button class="btn ghost" type="button" id="cuf">Найти</button></div>${CU.msg?`<div style="margin-top:6px;color:#ffb04a">${esc(CU.msg)}</div>`:""}</div>`;
   const t=document.querySelector("#pcf .pcs"); if(t) t.innerHTML=us?`${fmt(CU.sum-us)} <small style="display:block;font-size:14px;font-weight:400">${fmt(CU.sum)} − бонусы ${fmt(us)}</small>`:fmt(CU.sum);
   if($("#cux")) $("#cux").onclick=()=>{ CU.u=CU.l=null; posKeep.tel=""; CU.q=""; CU.msg=""; CU.use=0; cuDraw(); }; if($("#cus")) $("#cus").onclick=()=>{ CU.use=CU.use?0:1; cuDraw(); };
   e.querySelectorAll("[data-cu]").forEach(b=>b.onclick=()=>{ CU.u=CU.l[+b.dataset.cu]; cuDraw(); });
-  const i=$("#cuq"); if(i){ i.oninput=()=>{ CU.q=i.value; const d=i.value.replace(/\D/g,""); if(d.length===11||(d.length===10&&!/^(8|77)/.test(d))) cuFind(); }; i.onkeydown=x=>{ if(x.key==="Enter"){ x.preventDefault(); cuFind(); } }; $("#cuf").onclick=()=>cuFind(); if(foc){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } } }
+  const i=$("#cuq"); if(i){ i.oninput=()=>{ CU.q=i.value; const d=i.value.replace(/\D/g,""); if(d.length===11) cuFind(); }; i.onkeydown=x=>{ if(x.key==="Enter"){ x.preventDefault(); cuFind(); } }; $("#cuf").onclick=()=>cuFind(); if(foc){ i.focus(); i.setSelectionRange(i.value.length,i.value.length); } } }
 async function cuFind(){ const C=CU, q=C.q, d=q.replace(/\D/g,""); if(d.length<10){ C.msg="Впишите номер полностью"; cuDraw(); return; } if(C.busy===q) return; C.busy=q; C.msg="Ищу…"; cuDraw();
-  try{ const r=await api("/admin/api/client","POST",{phone:d}); if(C!==CU||C.q!==q) return; C.pct=r.pct; C.max=r.max; C.l=r.list; C.prev=(r.prev||[])[0]; C.u=r.list.length===1?r.list[0]:null; C.msg=r.list.length?"":"Такого номера нет. Пусть клиент создаст профиль в приложении и впишет свой телефон."; }
+  try{ const r=await api("/admin/api/client","POST",{phone:d}); if(C!==CU||C.q!==q) return; C.pct=r.pct; C.max=r.max; C.l=r.list; C.prev=(r.prev||[])[0]; C.u=r.list.length===1?r.list[0]:null; C.msg=r.list.length?"":"Клиента с таким номером нет. Пусть он создаст профиль в приложении и впишет свой телефон. Номера менеджеров здесь не ищутся."; }
   catch(e){ if(C===CU&&C.q===q) C.msg=e instanceof TypeError?"Нет связи. Можно продать без номера, но бонусы не начислятся.":e.message; }
   finally{ if(C.busy===q) C.busy=""; if(C===CU) cuDraw(); } }
 window.posSell=async(pay,ev,ok,cu)=>{ if(ev) ev.stopPropagation(); if(posSell.busy||!posCart.length) return; 
@@ -660,7 +664,7 @@ window.posAdd=async(id,i,fl,nf)=>{ fl=fl||""; nf=nf||""; const f=()=>posCart.fin
 /* прошлые покупки по номеру телефона */
 const pvLine=x=>esc(x.name+" "+x.label)+(x.fl||x.nf?" · <b>"+esc(x.fl||x.nf)+"</b>":"")+" × "+x.qty;
 window.pvBox=()=>{ const d=document.createElement("div"); d.id="swp"; d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:75;display:flex;align-items:flex-end;justify-content:center";
-  d.innerHTML=`<form style="background:var(--card);border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:560px;max-height:88vh;overflow:auto"><div class="row"><b style="font-size:18px;flex:1">Прошлые покупки клиента</b><button class="btn ghost sm" type="button" id="pvx">✕</button></div><div class="row" style="flex-wrap:nowrap;margin-top:10px"><input id="pvt" type="tel" inputmode="tel" maxlength="20" autocomplete="off" placeholder="Номер телефона" style="flex:1;min-width:0"><button class="btn" type="submit">Найти</button></div><div id="pvr" style="margin-top:10px"></div></form>`;
+  d.innerHTML=`<form style="background:var(--card);border-radius:18px 18px 0 0;padding:16px;width:100%;max-width:560px;max-height:88vh;overflow:auto"><div class="row"><b style="font-size:18px;flex:1">Прошлые покупки клиента</b><button class="btn ghost sm" type="button" id="pvx">✕</button></div><div class="row" style="flex-wrap:nowrap;margin-top:10px"><input id="pvt" type="tel" inputmode="tel" maxlength="20" autocomplete="off" value="+7 " placeholder="+7 ___ ___ __ __" style="flex:1;min-width:0"><button class="btn" type="submit">Найти</button></div><div id="pvr" style="margin-top:10px"></div></form>`;
   document.body.appendChild(d); $("#pvx").onclick=()=>d.remove(); d.onclick=e=>{ if(e.target===d) d.remove(); }; $("#pvt").focus();
   d.querySelector("form").onsubmit=async e=>{ e.preventDefault(); const t=$("#pvt").value.replace(/\D/g,""), R=$("#pvr"); if(t.length<10){ R.textContent="Впишите номер полностью"; return; } R.textContent="Ищу…";
     try{ const r=await api("/admin/api/client","POST",{phone:t}), l=r.prev||[]; if(!d.isConnected) return; const who=r.list.length===1?`<b>${esc(r.list[0].name)}</b> <span class="muted">бонусов ${fmt(r.list[0].bonus)}</span>`:"";
@@ -1108,8 +1112,8 @@ const row=u=>`<div data-u="${u.id}" style="padding:10px 0;border-bottom:1px soli
     <label class="row muted">скидка % <input type="number" min="0" max="90" value="${u.discount||0}" style="width:64px;padding:8px" onchange="uDis(${u.id},this)"></label><button class="btn ghost sm" onclick="uBonus(${u.id})">Бонусы ±</button><button class="btn ghost sm" onclick="uPw(${u.id})">Новый пароль</button>${ME&&u.login===ME.login?"":`<button class="btn ghost sm" onclick="uDel(${u.id})">Удалить</button>`}`:`<button class="btn sm" onclick="uSet(${u.id},{active:1})">Восстановить</button>`}</div></div>`;
 const sect=(t,a)=>`<div class="card usec"><h3>${t} (${a.length})</h3>${a.map(row).join("")||'<p class="muted">Пусто</p>'}</div>`;
 let uq="";
-function uFind(){ const q=uq.trim(), dg=q.replace(/\D/g,""), ph=/^[\d\s()+-]+$/.test(q)&&dg.length>=3, d=dg[0]==="8"?"7"+dg.slice(1):dg;
-  const hit=q?new Set((ph?_ul.filter(u=>[String(u.phone||"").replace(/\D/g,"").replace(/^8(?=\d{10}$)/,"7")].some(t=>t.startsWith(d)||t.includes(dg))||u.login.includes(q)):Find.pick(q,_ul,u=>u.login+" "+(u.name||"")+" "+(u.venue_name||"")+" "+ROLE[kindOf(u)])).map(u=>u.id)):null;
+function uFind(){ const q=uq.trim(), dg=q.replace(/\D/g,""), ph=/^[\d\s()+-]+$/.test(q)&&dg.length>=3, d=dg[0]==="8"?"7"+dg.slice(1):dg, p7=x=>{ const z=String(x||"").replace(/\D/g,""); return z.length===10?"7"+z:z.replace(/^8(?=\d{10}$)/,"7"); };
+  const hit=q?new Set((ph?_ul.filter(u=>[p7(u.phone)].some(t=>t.startsWith(d)||t.includes(dg))||u.login.includes(q)):Find.pick(q,_ul,u=>u.login+" "+(u.name||"")+" "+(u.venue_name||"")+" "+ROLE[kindOf(u)])).map(u=>u.id)):null;
   document.querySelectorAll("[data-u]").forEach(e=>e.hidden=!!hit&&!hit.has(+e.dataset.u)); document.querySelectorAll(".usec").forEach(e=>e.hidden=!!hit&&![...e.querySelectorAll("[data-u]")].some(x=>!x.hidden));
   $("#urest").hidden=!!hit; const del=$("#udel"); if(del){ del.hidden=!!hit&&![...del.querySelectorAll("[data-u]")].some(x=>!x.hidden); if(hit) del.open=!del.hidden; } $("#uqn").hidden=!hit; $("#uqn").textContent=hit?(hit.size?"Найдено: "+hit.size:"Никого не нашли"):""; }
 async function users(){
@@ -1272,6 +1276,37 @@ async function settings0(){
   $("#herof").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const img=new Image(); img.onload=async()=>{ const k=Math.min(1,1400/Math.max(img.width,img.height)), c=document.createElement("canvas"); c.width=img.width*k; c.height=img.height*k; c.getContext("2d").drawImage(img,0,0,c.width,c.height); try{ await api("/admin/api/hero","POST",{dataUrl:c.toDataURL("image/jpeg",0.86)}); go("settings"); }catch(x){ alert(x.message); } }; img.src=URL.createObjectURL(f); };
   if($("#herod")) $("#herod").onclick=async()=>{ try{ await api("/admin/api/hero","DELETE"); go("settings"); }catch(x){ alert(x.message); } };
   $("#qrf").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const img=new Image(); img.onload=async()=>{ const k=Math.min(1,900/Math.max(img.width,img.height)), c=document.createElement("canvas"); c.width=img.width*k; c.height=img.height*k; c.getContext("2d").drawImage(img,0,0,c.width,c.height); try{ await api("/admin/api/qr","POST",{dataUrl:c.toDataURL("image/png")}); go("settings"); }catch(x){ alert(x.message); } }; img.src=URL.createObjectURL(f); };
+}
+
+/* телефон: +7 стоит всегда, цифры сами встают на места */
+{
+  const bad=()=>"Введите номер полностью";
+  const isT=e=>e&&e.matches&&e.matches('input[type="tel"]'), dg=s=>s.replace(/\D/g,"");
+  const foreign=s=>/^\s*\+\s*[1-689]/.test(s);
+  const fmtT=d=>"+7 "+[d.slice(0,3),d.slice(3,6),d.slice(6,8),d.slice(8,10)].filter(Boolean).join(" ");
+  const local=(raw,typed)=>{ let d=dg(raw);
+    if(/^\s*\+7/.test(raw)) d=d.slice(1); else if(d.length>10&&/^[78]/.test(d)) d=d.slice(1);
+    if(d[0]==="8"||(!typed&&d.length>10&&d[0]==="7")) d=d.slice(1);
+    /* «7 701…» вместо «+7 701…»: первая семёрка — код страны, она уже стоит в поле. Номеров 770, 772, 774 нет, поэтому ошибиться нельзя; у 777 ждём одиннадцатую цифру */
+    if(typed&&(/^77[024]/.test(d)||(d.length>10&&/^77[015-8]/.test(d)))) d=d.slice(1);
+    return d.slice(0,10); };
+  const check=el=>{ const v=el.value; if(foreign(v)){ el.setCustomValidity(dg(v).length>=10?"":bad()); return; } const n=v?local(v,true).length:0; el.setCustomValidity(n===10||(!n&&!el.required)?"":(v?bad():"")); };
+  document.addEventListener("focusin",e=>{ const el=e.target; if(!isT(el)||foreign(el.value)) return; const d=local(el.value,false); if(d.length===10||!d) el.value=fmtT(d); check(el); setTimeout(()=>{ if(document.activeElement===el&&!d&&el.value===fmtT("")) el.setSelectionRange(3,3); },0); });
+  document.addEventListener("input",e=>{ const el=e.target; if(!isT(el)) return; const raw=el.value, it=e.inputType||"", del=it.startsWith("delete");
+    /* набрали «+»: значит, номер другой страны, начинаем его с чистого поля */
+    if(!del&&(e.data==="+"||/^\s*\+\s*$/.test(raw))&&dg(raw).length<=1){ el.value="+"; check(el); return; }
+    if(foreign(raw)&&!del){ check(el); return; }
+    const d=del&&!/^\s*\+7/.test(raw)?dg(raw).slice(0,10):local(raw,it==="insertText");
+    let after=dg(raw.slice(el.selectionStart)).length; const v=fmtT(d); el.value=v;
+    let p=v.length; while(p>3&&after>0){ p--; if(/\d/.test(v[p])) after--; }
+    if(del) while(p>3&&v[p-1]===" ") p--;
+    p=Math.max(3,p); el.setSelectionRange(p,p); check(el); },true);
+  document.addEventListener("focusout",e=>{ const el=e.target; if(isT(el)&&!foreign(el.value)&&!local(el.value,true)){ el.value=fmtT(""); check(el); } });
+  /* «+7» видно сразу, ещё до нажатия на поле */
+  const pre=()=>document.querySelectorAll('input[type="tel"]').forEach(el=>{ if(el!==document.activeElement&&!el.value){ el.value=fmtT(""); check(el); } });
+  new MutationObserver(pre).observe(document.body,{childList:true,subtree:true}); pre();
+  /* пустой «+7» в необязательном поле не отправляем */
+  document.addEventListener("submit",e=>e.target.querySelectorAll('input[type="tel"]').forEach(el=>{ if(!foreign(el.value)&&!local(el.value,true)){ el.value=""; setTimeout(pre,0); } }),true);
 }
 
 /* широкая таблица на телефоне: подсказываем, что её можно листать */

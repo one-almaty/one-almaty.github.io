@@ -609,7 +609,7 @@ function suggest(){
 let undoC=null;
 const cutC=k=>{ undoC={c:{...cart[k],qty:Math.max(1,cart[k].qty)},k}; cart.splice(k,1); };
 window.delC=k=>{ if(!cart[k]) return; cartNote=""; cutC(k); saveCart(); drawCart(); };
-window.undoCart=()=>{ if(!undoC) return; const u=undoC; undoC=null; cart.splice(Math.min(u.k,cart.length),0,u.c); saveCart(); drawCart(); };
+window.undoCart=()=>{ if(!undoC) return; const u=undoC; undoC=null; cartNote=""; const c=u.c, was=cart.find(x=>x.id===c.id&&x.i===c.i&&(x.fl||"")===(c.fl||"")), q=Math.min(c.qty,roomOf(c.id,c.i,null,c.fl)); if(q<c.qty) lowNote(find(c.id),c.i,c.fl); if(q>0){ if(was) was.qty+=q; else cart.splice(Math.min(u.k,cart.length),0,{...c,qty:q}); } saveCart(); drawCart(); };
 const undoH=()=>{ const p=undoC&&find(undoC.c.id); return p&&p.o[undoC.c.i]?`<div class="minw undo"><span><span>Убрали:</span> ${esc(p.n)} ${esc(p.o[undoC.c.i].l)}${undoC.c.fl?" · "+esc(undoC.c.fl):""}</span><button type="button" class="btn ghost sm" onclick="undoCart()">Вернуть</button></div>`:""; };
 window.chg=(k,d)=>{ const c=cart[k]; undoC=null; cartNote=""; if(d<0&&c.qty<=1) cutC(k); else { const m=roomOf(c.id,c.i,c,c.fl); if(d>0&&c.qty+d>m){ c.qty=Math.max(1,m); lowNote(find(c.id),c.i,c.fl); } else c.qty=Math.min(9999,c.qty+d); } saveCart(); drawCart(); };
 window.setQ=(k,v)=>{ if(v===""){ drawCart(); return; } v=Math.floor(+v); undoC=null; cartNote=""; const c=cart[k]; if(!(v>0)) cutC(k); else { const m=Math.max(1,roomOf(c.id,c.i,c,c.fl)); c.qty=Math.min(9999,v,m); if(v>m) lowNote(find(c.id),c.i,c.fl); } saveCart(); drawCart(); };
@@ -625,7 +625,8 @@ window.repeat=items=>{ const ok=[], no=[], ch=[]; (items||[]).forEach(c=>{ const
   if(cart.length) askBox("В корзине уже есть товары","Что сделать с прошлым заказом?",[["Добавить к корзине",()=>put(true)],["Заменить корзину",()=>put(false)],["Отмена"]]); else put(false); };
 $("#openCart").onclick=()=>$("#drawer").classList.add("show");
 $("#fcart").onclick=()=>$("#drawer").classList.add("show");
-$("#closeCart").onclick=()=>{ cartNote=""; undoC=null; $("#drawer").classList.remove("show"); };
+/* «Вернуть» работает и после того, как корзину закрыли и открыли снова */
+$("#closeCart").onclick=()=>{ cartNote=""; $("#drawer").classList.remove("show"); drawCart(); };
 
 /* время получения: прошедшее не показываем, рядом всегда дата */
 const slotOpts=t=>{ const a=new Date((t||Date.now())+5*36e5), h=a.getUTCHours()+a.getUTCMinutes()/60, dm=n=>{ const x=new Date(+a+n*864e5); return " ("+String(x.getUTCDate()).padStart(2,"0")+"."+String(x.getUTCMonth()+1).padStart(2,"0")+")"; };
@@ -670,7 +671,7 @@ const payHtml=(code,sum)=>CFG.payLink?`<div class="payb"><b>К оплате се
 window.payBox=(code,sum)=>{ pg("pay:"+code,()=>payBox(code,sum)); $("#coBox").innerHTML=`<h2>Оплата заказа</h2><div class="codebox"><small>Номер заказа</small><b>${esc(code)}</b></div>${payHtml(code,sum)}<button type="button" class="btn ghost" style="width:100%" onclick="closeCo()">Закрыть</button>`; $("#co").classList.add("show"); $("#coBox").scrollTop=0; };
 const payBtn=o=>o.status==="new"&&CFG.payLink?`<button type="button" class="btn sm payo" onclick="payBox('${esc(o.code)}',${+o.total+ +o.delivery})">Оплатить</button>`:"";
 function done(d,w){ osPut(d.code,jget("me",{}).phone);
-  cart=[]; saveCart(); coupon=null; ls.del("coupon"); useBonus=false; drawCart(); $("#drawer").classList.remove("show"); load();
+  cart=[]; undoC=null; saveCart(); coupon=null; ls.del("coupon"); useBonus=false; drawCart(); $("#drawer").classList.remove("show"); load();
   const again=()=>done0(d,w); pgOnly("done",again); done0(d,w);
 }
 function done0(d,w){ ls.set("lastCode",d.code);
@@ -856,9 +857,12 @@ window.notifyBox=(id,i,f)=>{ const p=find(id), o=p&&p.o[i]; if(!o) return; pg("n
     let p=v.length; while(p>3&&after>0){ p--; if(/\d/.test(v[p])) after--; }
     if(del) while(p>3&&v[p-1]===" ") p--;
     p=Math.max(3,p); el.setSelectionRange(p,p); check(el); });
-  document.addEventListener("focusout",e=>{ const el=e.target; if(isT(el)&&!foreign(el.value)&&!local(el.value,true)){ el.value=""; check(el); } });
+  document.addEventListener("focusout",e=>{ const el=e.target; if(isT(el)&&!foreign(el.value)&&!local(el.value,true)){ el.value=fmtT(""); check(el); } });
+  /* «+7» видно сразу, ещё до нажатия на поле */
+  const pre=()=>document.querySelectorAll('input[type="tel"]').forEach(el=>{ if(el!==document.activeElement&&!el.value){ el.value=fmtT(""); check(el); } });
+  new MutationObserver(pre).observe(document.body,{childList:true,subtree:true}); pre();
   /* пустой «+7» в необязательном поле не отправляем */
-  document.addEventListener("submit",e=>e.target.querySelectorAll('input[type="tel"]').forEach(el=>{ if(!foreign(el.value)&&!local(el.value,true)) el.value=""; }),true);
+  document.addEventListener("submit",e=>e.target.querySelectorAll('input[type="tel"]').forEach(el=>{ if(!foreign(el.value)&&!local(el.value,true)){ el.value=""; setTimeout(pre,0); } }),true);
 }
 
 /* ---- қазақша / язык интерфейса ---- */
