@@ -41,7 +41,7 @@ input,select,textarea{background:#14110f;color:var(--tx);border:1px solid var(--
 header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5;flex-wrap:wrap}
 header b{margin-right:8px}
 .locsw{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}.locsw button{background:transparent;color:var(--tx);border:0;border-radius:0;padding:6px 9px;font-size:13px;font-weight:700}.locsw button+button{border-left:1px solid var(--line)}.locsw button.on{background:var(--ac);color:#1a1209}
-@media(max-width:700px){.shopt{display:none}header{padding:10px 10px}header b{margin-right:0}#ttl:empty{display:none}.locsw button{padding:6px 7px;font-size:12px}#shopb,#tfb,#out{padding:5px 8px}}
+@media(max-width:700px){.shopt{display:none}header{padding:10px 10px}header b{margin-right:0}#ttl:empty{display:none}.locsw button{padding:6px 7px;font-size:12px}#shopb,#out{padding:5px 8px}}
 .tab{background:transparent;color:var(--mu);padding:7px 12px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.mcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;font-size:17px;font-weight:700;color:var(--tx);text-align:left;min-height:96px}.mcard .mi{font-size:30px}.mcard .mb{position:absolute;top:10px;right:10px}
 .tab.on{background:var(--card);color:var(--tx);font-weight:700}
@@ -132,12 +132,12 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;border-radiu
 @media(max-width:340px){#pbar .pl{padding:13px 10px;gap:8px}#pbar .pr{padding:0 10px!important;font-size:15px}}
 .two>*,.card{min-width:0}details.card{overflow-x:auto}#olist td.r{white-space:nowrap}@media(max-width:700px){.two{grid-template-columns:minmax(0,1fr)}
  .btn.sm,.ftg,.tab,.locsw button,main select,main input:not([type=checkbox]):not([type=radio]){min-height:42px}.btn.sm{min-width:42px}.locsw button{padding:6px 10px!important;font-size:14px!important}.ftg{padding:8px 14px;font-size:14px}
- #shopb,#tfb,#out{padding:9px 10px!important}.sg input{width:100%}}
+ #shopb,#out{padding:9px 10px!important}.sg input{width:100%}}
 .bars.many{gap:2px}.bars.many .b{min-width:0}.bars.many .b span{border-radius:3px 3px 0 0}.lbl.many{gap:2px}.lbl.many span{min-width:0;overflow:visible;white-space:nowrap}
 .prow{padding:9px 0;border-top:1px solid var(--line)}.prow .row{flex-wrap:nowrap}.prow small{color:var(--mu);font-size:13px}
 #mnav{position:fixed;left:0;right:0;bottom:0;z-index:35;display:flex;background:#14100d;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}#mnav[hidden]{display:none}
 #mnav button{flex:1;background:transparent;color:var(--mu);border:0;border-radius:12px;padding:7px 2px 6px;font-size:13px;font-weight:700;display:grid;gap:1px;justify-items:center;min-height:58px;position:relative}#mnav button .i{font-size:22px;line-height:1.15}#mnav button.on{color:var(--ac);background:rgba(224,168,77,.12)}#mnav button.hot,#mnav button.hot.on{background:#c62323;color:#fff}#mnav button.hot.on{box-shadow:inset 0 0 0 2px #fff}#mnav button.hot .pill{background:#fff;color:#a81414;border-color:#fff}#mnav .mb{position:absolute;top:2px;left:calc(50% + 8px)}
-body.mgr #view{padding-bottom:160px}body.mgr #tabs,body.mgr #ordbar,body.mgr #shopb,body.mgr #tfb,body.mgr #out{display:none!important}body.mgr #pbar{bottom:calc(76px + env(safe-area-inset-bottom))}body.mgr #who{display:inline!important}
+body.mgr #view{padding-bottom:160px}body.mgr #tabs,body.mgr #ordbar,body.mgr #shopb,body.mgr #out{display:none!important}body.mgr #pbar{bottom:calc(76px + env(safe-area-inset-bottom))}body.mgr #who{display:inline!important}
 #pbar .ask{background:#8fd694!important;color:#10240f!important}
 .exr{flex-wrap:nowrap;padding:4px 0}.exr>b{white-space:nowrap}.exr .ex1{flex:1;min-width:0;overflow-wrap:anywhere}.exr .btn{flex:none}
 .shi{flex:1 1 160px;min-width:0}@media(max-width:700px){.shi,#cg{flex:1 1 100%}}
@@ -145,7 +145,7 @@ body.mgr #view{padding-bottom:160px}body.mgr #tabs,body.mgr #ordbar,body.mgr #sh
 .ivp{display:flex;flex-direction:column;gap:6px;margin-top:8px;color:var(--ac);min-height:44px;justify-content:center}.ivp img{display:block;max-width:100%;max-height:180px;align-self:flex-start;border-radius:8px}
 .swh{font-size:13px;margin-bottom:4px}
 /* шапка на телефоне в одну строку: внутри раздела только точка, «Меню» и название */
-@media(max-width:700px){header{flex-wrap:nowrap}#ttl{flex:1;min-width:0;overflow:hidden;font-size:14px!important;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}header>span[style*="flex:1"]{flex:0 0 0!important}#shopb{margin-left:auto}#shopb,#tfb,#out{flex:none;min-width:38px!important;padding:5px 7px!important}header{gap:5px}#ordbar,#tabs{display:none}body.mgr #who{margin-left:auto}header:has(#back:not([hidden]))>b:first-child{display:none}#back{flex:none;white-space:nowrap}#back:not([hidden])~#shopb,#back:not([hidden])~#tfb,#back:not([hidden])~#out,#back:not([hidden])~* #shopb,#back:not([hidden])~* #tfb,#back:not([hidden])~* #out{display:none}}
+@media(max-width:700px){header{flex-wrap:nowrap}#ttl{flex:1;min-width:0;overflow:hidden;font-size:14px!important;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}header>span[style*="flex:1"]{flex:0 0 0!important}#shopb{margin-left:auto}#shopb,#out{flex:none;min-width:38px!important;padding:5px 7px!important}header{gap:5px}#ordbar,#tabs{display:none}body.mgr #who{margin-left:auto}header:has(#back:not([hidden]))>b:first-child{display:none}#back{flex:none;white-space:nowrap}#back:not([hidden])~#shopb,#back:not([hidden])~#out,#back:not([hidden])~* #shopb,#back:not([hidden])~* #out{display:none}}
 @media(max-width:350px){header{gap:3px!important;padding:10px 6px}header>b:first-child{display:none}#ttl{font-size:12px!important}#back{padding:5px 7px}.locsw button{padding:6px 7px!important}}
 .cub{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px;text-align:left}.pcf .cub .row{flex-wrap:nowrap}.pcf .cub .row .btn{width:auto;flex:none;min-height:46px;padding:0 16px}.cub input{font-size:18px;min-height:46px}
 #trb{position:fixed;left:0;right:0;top:0;z-index:10001;background:#7a4fe0;color:#fff;font-weight:800;font-size:15px;line-height:22px;white-space:nowrap;overflow:hidden;text-align:center;padding:9px 6px;pointer-events:none}body.trn{padding-top:40px}body.trn header{top:40px}body.trn #locsw{display:none}body.mgr.trn #out{display:inline-flex!important}body.mgr.trn #pbar{bottom:14px}#trp{padding:12px 12px 0;max-width:1200px;margin:0 auto}body.trn #pcf{padding-top:50px!important}body.trn .pcf{max-height:calc(100vh - 66px)}
@@ -165,7 +165,7 @@ body.mgr #view{padding-bottom:160px}body.mgr #tabs,body.mgr #ordbar,body.mgr #sh
   <header>
     <b>ONE</b><span id="locsw" class="locsw"></span><button class="btn ghost sm" id="back" hidden>← Меню</button><b id="ttl" style="font-size:15px"></b><span id="ordbar"></span><span id="tabs"></span>
     <span style="flex:1"></span><span class="muted" id="who"></span>
-    <a class="btn ghost sm" id="shopb" href="/?pre=x" title="Посмотреть магазин глазами клиента" style="text-decoration:none">🛍<span class="shopt"> Магазин</span></a><button class="btn ghost sm" id="tfb" title="Двойная защита входа">🔐</button><button class="btn ghost sm" id="out">Выйти</button>
+    <a class="btn ghost sm" id="shopb" href="/?pre=x" title="Посмотреть магазин глазами клиента" style="text-decoration:none">🛍<span class="shopt"> Магазин</span></a><button class="btn ghost sm" id="out">Выйти</button>
   </header>
   <main id="view"></main>
   <nav id="mnav" hidden></nav>
@@ -232,7 +232,7 @@ let inMenu=false;
 const MGR=[["Продажи",["orders","pos","dash","users","rev","msg"]],["Склад",["stock","wait","inv","buy","slow","pts","prods"]],["Деньги",["shifts","cam","money","fin","xls"]],["Настройки",["settings","design","mix","log"]]];
 function badges(){ document.querySelectorAll("[data-b]").forEach(e=>{ const t=document.querySelector('.tab[data-t="'+e.dataset.b+'"] .pill'); e.innerHTML=t?t.outerHTML:""; }); }
 const MNAV=[["pos","🧾","Касса"],["orders","📦","Заказы"],["stock","🗄️","Склад"],["more","☰","Ещё"]];
-function more(){ $("#view").innerHTML='<div class="mgrid">'+[["inv","Накладные"],["pay","Моя ЗП"],["msg","Сообщения от админа"]].map(([k,v])=>`<button class="mcard" data-m="${k}"><span class="mi">${ICON[k]||"💵"}</span><span>${v}</span><span class="mb" data-b="${k}"></span></button>`).join("")+'<button class="mcard" data-x="shopb"><span class="mi">🛍</span><span>Магазин</span></button><button class="mcard" data-x="tfb"><span class="mi">🔐</span><span>Двойная защита</span></button><button class="mcard" data-x="out"><span class="mi">🚪</span><span>Выйти</span></button></div>';
+function more(){ $("#view").innerHTML='<div class="mgrid">'+[["inv","Накладные"],["pay","Моя ЗП"],["msg","Сообщения от админа"]].map(([k,v])=>`<button class="mcard" data-m="${k}"><span class="mi">${ICON[k]||"💵"}</span><span>${v}</span><span class="mb" data-b="${k}"></span></button>`).join("")+'<button class="mcard" data-x="shopb"><span class="mi">🛍</span><span>Магазин</span></button><button class="mcard" data-x="out"><span class="mi">🚪</span><span>Выйти</span></button></div>';
   document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>go(b.dataset.m)); document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>$("#"+b.dataset.x).click()); badges(); }
 function showMenu(){ if(!prLeave()) return; try{ sessionStorage.removeItem("one_tab"); }catch(e){} nv("menu",showMenu,true); inMenu=true; tab=""; $("#back").hidden=true; $("#ttl").textContent=""; document.querySelectorAll(".tab").forEach(b=>b.classList.remove("on"));
   { const all=MGR.flatMap(g=>g[1]), rest=TABS.admin.map(x=>x[0]).filter(k=>!all.includes(k)), nmT=k=>(TABS.admin.find(x=>x[0]===k)||[])[1]||k;
@@ -1254,13 +1254,6 @@ function logDraw(){
   if(!rows.length) $("#llist").innerHTML='<p class="muted">Записей нет за выбранный период</p>';
 }
 
-/* ---- двойная защита входа ---- */
-$("#tfb").onclick=async()=>{ nv("2fa",()=>$("#tfb").onclick()); if(ME&&ME.role==="admin"){ inMenu=false; tab=""; $("#back").hidden=false; $("#ttl").textContent="Защита входа"; } document.querySelectorAll(".tab").forEach(b=>b.classList.remove("on"));
-  const st=await api("/admin/api/2fa");
-  $("#view").innerHTML=`<div class="card" style="max-width:520px"><h3>Двойная защита входа (2FA)</h3>${st.on?`<p>Включена ✓ При входе нужен код из приложения. Чтобы выключить, введите текущий код:</p><div class="row"><input id="tfc" inputmode="numeric" maxlength="6" placeholder="6 цифр"><button class="btn red" id="tfx">Выключить</button></div>`:`<p class="muted">Если кто-то узнает пароль, без кода из вашего телефона войти не сможет. Нужно приложение Google Authenticator, Microsoft Authenticator или Authy.</p><button class="btn" id="tfs">Включить</button><div id="tfa"></div>`}<div id="tfe" style="color:#ff8a7a;margin-top:8px"></div></div>`;
-  if($("#tfs")) $("#tfs").onclick=async()=>{ try{ const r=await api("/admin/api/2fa","POST",{action:"setup"}); $("#tfa").innerHTML=`<ol class="muted" style="padding-left:18px"><li>В приложении нажмите «+» → «Ввести ключ вручную».</li><li>Название: ONE, ключ: <b style="color:var(--tx);user-select:all;word-break:break-all">${esc(r.secret)}</b>, тип «по времени».</li><li>Введите 6-значный код, который покажет приложение:</li></ol><div class="row"><input id="tfc" inputmode="numeric" maxlength="6" placeholder="6 цифр"><button class="btn" id="tfo">Подтвердить</button></div><p class="muted" style="font-size:12px">Сохраните ключ в надёжном месте: при потере телефона он поможет восстановить доступ.</p>`; $("#tfo").onclick=async()=>{ try{ await api("/admin/api/2fa","POST",{action:"enable",code:$("#tfc").value}); $("#tfb").click(); }catch(e){ $("#tfe").textContent=e.message; } }; $("#tfs").style.display="none"; }catch(e){ $("#tfe").textContent=e.message; } };
-  if($("#tfx")) $("#tfx").onclick=async()=>{ try{ await api("/admin/api/2fa","POST",{action:"disable",code:$("#tfc").value}); $("#tfb").click(); }catch(e){ $("#tfe").textContent=e.message; } };
-};
 
 /* ---- дизайн магазина: какой видят клиенты ---- */
 const DSG=[[1,"Основной","Как было до сих пор","d-main"],[2,"Новый","Чёрный с оранжевым, кабинет с картой бонусов","d-new"]];
